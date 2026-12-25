@@ -40,7 +40,6 @@ const els = {
 
   // Creator view
   creatorView: $('creator-view'),
-  creatorEditionPill: $('creator-edition-pill'),
   savedWalletsSection: $('saved-wallets-section'),
   savedWalletsCount: $('saved-wallets-count'),
   savedWalletsList: $('saved-wallets-list'),
@@ -80,13 +79,11 @@ const els = {
 
   // Gift view
   giftView: $('gift-view'),
-  giftEditionPill: $('gift-edition-pill'),
   btnSkipIntro: $('btn-skip-intro'),
   btnGotoCreator: $('btn-goto-creator'),
   sealStage: $('seal-stage'),
   sealKicker: $('seal-kicker'),
   sealYear: $('seal-year'),
-  sealEditionSub: $('seal-edition-sub'),
   sealRecipient: $('seal-recipient'),
   sealMessage: $('seal-message'),
   sealSymbol: $('seal-symbol'),
@@ -97,7 +94,6 @@ const els = {
   vaultStage: $('vault-stage'),
   vaultHeadline: $('vault-headline'),
   vaultYearDisplay: $('vault-year-display'),
-  vaultTagline: $('vault-tagline'),
   vaultRecipientBadge: $('vault-recipient-badge'),
   vaultMessage: $('vault-message'),
   giftErrorBanner: $('gift-error-banner'),
@@ -270,12 +266,12 @@ function closeQrModal() {
 function updateSaveButtonStates() {
   const { addrCheck } = getCreatorFormValues();
   const creatorSaved = addrCheck.valid && isWalletSavedOnDevice(addrCheck.address);
-  els.btnCreatorSave.textContent = creatorSaved ? 'Saved ในเครื่องแล้ว ✓' : 'Save ในเครื่องนี้';
+  els.btnCreatorSave.textContent = creatorSaved ? 'Saved ✓' : 'Save on Device';
   els.btnCreatorSave.classList.toggle('is-saved', creatorSaved);
 
   const giftAddr = state.model?.address || '';
   const giftSaved = Boolean(giftAddr) && isWalletSavedOnDevice(giftAddr);
-  els.btnGiftSave.textContent = giftSaved ? 'Saved on Device ✓' : 'Save to Device';
+  els.btnGiftSave.textContent = giftSaved ? 'Saved ✓' : 'Save on Device';
   els.btnGiftSave.classList.toggle('is-saved', giftSaved);
 }
 
@@ -387,34 +383,16 @@ function renderThemePicker(year) {
     btn.setAttribute('role', 'radio');
     btn.setAttribute('aria-checked', String(ed.id === state.selectedThemeId));
     btn.dataset.themeId = ed.id;
+    btn.title = `${ed.themeName} · ${ed.editionName}`;
 
-    const top = document.createElement('div');
-    top.className = 'theme-card-top';
+    const dot = document.createElement('span');
+    dot.className = 'theme-dot';
+    dot.style.backgroundColor = (ed.palette.swatch && ed.palette.swatch[1]) || ed.palette.accent;
 
-    const sym = document.createElement('span');
-    sym.className = 'theme-card-symbol';
-    sym.textContent = ed.sealSymbol;
+    const label = document.createElement('span');
+    label.textContent = ed.shortLabel;
 
-    const swatches = document.createElement('span');
-    swatches.className = 'theme-swatches';
-    for (const hex of ed.palette.swatch || [ed.palette.accentBright, ed.palette.accent, ed.palette.bg]) {
-      const dot = document.createElement('span');
-      dot.className = 'theme-swatch-dot';
-      dot.style.backgroundColor = hex;
-      swatches.appendChild(dot);
-    }
-
-    top.append(sym, swatches);
-
-    const nameEl = document.createElement('span');
-    nameEl.className = 'theme-card-name';
-    nameEl.textContent = ed.themeName;
-
-    const subEl = document.createElement('span');
-    subEl.className = 'theme-card-edition';
-    subEl.textContent = ed.editionName;
-
-    btn.append(top, nameEl, subEl);
+    btn.append(dot, label);
     btn.addEventListener('click', () => {
       state.selectedThemeId = ed.id;
       renderThemePicker(getSelectedCreatorYear());
@@ -564,7 +542,6 @@ function renderCreatorPlaceholder() {
   state.theme = theme;
   applyThemeToDocument(theme);
 
-  els.creatorEditionPill.textContent = theme.editionLabel;
   els.activeEditionTag.textContent = `${theme.year} · ${theme.editionName}`;
   els.previewMeta.textContent = `${theme.shortLabel} ${theme.year}`;
 
@@ -616,7 +593,7 @@ async function fetchAndRenderCreator({ force = false } = {}) {
     return false;
   }
 
-  els.addressHint.textContent = 'ใส่เฉพาะ Public Address เท่านั้น ห้ามใส่ Private Key หรือ Seed Phrase';
+  els.addressHint.textContent = 'Public address only';
   els.addressHint.classList.remove('error');
 
   const theme = resolveTheme(themeId, year);
@@ -691,7 +668,6 @@ function animateBtcCounter(targetSats, durationMs = 1500) {
 function populateVault(model, theme, warnings = [], giftUrl = '') {
   els.vaultHeadline.textContent = theme.cinematicHeadline;
   els.vaultYearDisplay.textContent = theme.cinematicYear;
-  els.vaultTagline.textContent = theme.cinematicTagline;
   els.vaultRecipientBadge.textContent = model.name;
   els.vaultSignature.textContent = theme.signature;
 
@@ -818,13 +794,11 @@ async function openGiftMode(params) {
   els.vaultStage.hidden = true;
   els.btnSkipIntro.hidden = false;
 
-  els.giftEditionPill.textContent = theme.editionLabel;
   els.sealKicker.textContent = theme.editionLabel;
   els.sealYear.textContent = theme.cinematicYear;
-  els.sealEditionSub.textContent = theme.editionName;
   els.sealRecipient.textContent = params.name;
   els.sealSymbol.textContent = theme.sealSymbol;
-  els.sealCtaLabel.textContent = theme.sealLabel;
+  els.sealCtaLabel.textContent = 'OPEN';
 
   if (params.message) {
     els.sealMessage.hidden = false;
@@ -851,7 +825,7 @@ async function openGiftMode(params) {
     message: params.message,
   });
 
-  els.sealSyncStatus.textContent = 'Syncing live on-chain vault...';
+  els.sealSyncStatus.textContent = 'Syncing…';
   setBanner(els.giftErrorBanner, '');
   setBanner(els.giftWarningBanner, '');
 
@@ -871,7 +845,7 @@ async function openGiftMode(params) {
     populateVault(model, theme, snap.warnings, giftUrl);
     updateReceiptSurfaces(model, theme, giftUrl);
     updateSaveButtonStates();
-    els.sealSyncStatus.textContent = 'On-chain vault verified · Ready to unseal';
+    els.sealSyncStatus.textContent = 'Ready';
     if (state.unsealed) {
       animateBtcCounter(model.totalBalanceSats, 900);
     }
@@ -896,7 +870,7 @@ async function openGiftMode(params) {
 
 function openCreatorMode(prefill = null) {
   state.mode = 'creator';
-  document.title = 'my.cift · M Y C ¹⁵ — Cinematic Bitcoin Gift & 58mm Receipt';
+  document.title = 'my.cift';
   els.giftView.hidden = true;
   els.creatorView.hidden = false;
 
@@ -960,7 +934,7 @@ function initAmbientCanvas() {
   resize();
   window.addEventListener('resize', resize);
 
-  const count = Math.min(72, Math.max(36, Math.floor(width / 20)));
+  const count = Math.min(34, Math.max(18, Math.floor(width / 42)));
   for (let i = 0; i < count; i++) {
     motes.push({
       x: Math.random() * width,

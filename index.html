@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
   <script>try { if (localStorage.getItem('my.cift.appearance') === 'dark') document.documentElement.dataset.appearance = 'dark'; } catch (e) {}</script>
-  <title>my.cift · M Y C ¹⁵ — Cinematic Bitcoin Gift &amp; 58mm Receipt</title>
-  <meta name="description" content="Cinematic Bitcoin gift reveal and 58mm thermal receipt printer." />
+  <title>my.cift</title>
+  <meta name="description" content="Bitcoin gift reveal and 58mm thermal receipt." />
   <meta name="theme-color" content="#d3d9dc" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,13 +20,9 @@
 </head>
 
 <body>
-  <!-- Subtle Ambient Particle Layer (screen only) -->
   <canvas id="ambient-canvas" class="screen-only" aria-hidden="true"></canvas>
-
-  <!-- Floating Capsule Toast (my.cora action-feedback style) -->
   <div id="action-toast" class="action-toast screen-only" role="status" aria-live="polite" hidden></div>
 
-  <!-- Theme-Specific Cinematic Transition Veil -->
   <div id="light-veil" class="light-veil screen-only" aria-hidden="true">
     <div class="veil-curtain veil-left"></div>
     <div class="veil-curtain veil-right"></div>
@@ -38,18 +34,12 @@
   </div>
 
   <!-- =========================================================
-       CREATOR / PRINT STUDIO VIEW (No address in URL)
+       CREATOR / STUDIO VIEW
        ========================================================= -->
   <main id="creator-view" class="view screen-only" hidden>
     <header class="top-bar">
       <div class="brand-lockup">
-        <span class="myc15-mark">M Y C<sup>15</sup></span>
-        <span class="brand-sep" aria-hidden="true">/</span>
         <span class="brand-mark">my.cift<sup>15</sup></span>
-        <span class="edition-pill">
-          <span class="edition-dot" aria-hidden="true"></span>
-          <span id="creator-edition-pill">NEW YEAR EDITION · MMXXVII</span>
-        </span>
       </div>
       <div class="top-actions">
         <div class="mode-switch" role="group" aria-label="Appearance">
@@ -59,90 +49,81 @@
       </div>
     </header>
 
-    <section class="studio-hero">
-      <p class="eyebrow">M Y C ¹⁵ · BITCOIN GIFT STUDIO</p>
-      <h1 class="studio-title">Bitcoin Gift &amp; 58mm Receipt</h1>
-      <p class="studio-subtitle">
-        เลือกธีมและปีของขวัญ (2026 กับ 2027 แยกเวอร์ชันชัดเจน) สร้างลิงก์พร้อม QR สแกนเปิด หรือกดพิมพ์ใบเสร็จ 58mm จากหน้าเว็บได้ทันที
-      </p>
-    </section>
-
     <section id="saved-wallets-section" class="saved-section" aria-label="Saved Wallets on This Device" hidden>
       <div class="glass-card saved-card">
         <div class="saved-header">
-          <div class="saved-title-group">
-            <span class="saved-title">Saved on This Device</span>
-            <span class="saved-count" id="saved-wallets-count">0</span>
-          </div>
-          <span class="saved-privacy-note">Stored locally in this browser only</span>
+          <span class="saved-title">Saved on this device <span class="saved-count" id="saved-wallets-count">0</span></span>
+          <span class="saved-privacy-note">Local only</span>
         </div>
         <div id="saved-wallets-list" class="saved-wallets-grid"></div>
       </div>
     </section>
 
     <section class="studio-grid">
-      <!-- Left: Form -->
+      <!-- Left: Minimal Composer -->
       <div class="glass-card composer-card">
         <form id="gift-form" novalidate>
           <div class="field">
-            <label for="input-address">Bitcoin Address <span class="req">*</span></label>
+            <div class="field-head-row">
+              <label for="input-address">Bitcoin Address</label>
+              <span class="field-meta" id="address-hint">Public address only</span>
+            </div>
             <input
               id="input-address"
               name="address"
               type="text"
               autocomplete="off"
               spellcheck="false"
-              placeholder="bc1q... หรือ 1... หรือ 3..."
+              placeholder="bc1q… / 1… / 3…"
               required
             />
-            <p class="field-hint" id="address-hint">ใส่เฉพาะ Public Address เท่านั้น ห้ามใส่ Private Key หรือ Seed Phrase</p>
           </div>
 
           <div class="field-row">
             <div class="field">
-              <label for="input-name">ชื่อผู้รับ / Wallet Name</label>
+              <label for="input-name">Recipient</label>
               <input
                 id="input-name"
                 name="name"
                 type="text"
                 maxlength="64"
-                placeholder="เช่น Satoshi's Vault"
+                placeholder="Satoshi's Vault"
                 value="My Wallet"
               />
             </div>
 
             <div class="field field-year">
-              <label for="input-year">ปีของขวัญ (Edition)</label>
+              <label for="input-year">Year</label>
               <select id="input-year" name="year">
-                <option value="2027" selected>2027 Edition</option>
-                <option value="2026">2026 Edition</option>
-                <option value="2028">2028 Edition</option>
-                <option value="custom">กำหนดปีเอง...</option>
+                <option value="2027" selected>2027</option>
+                <option value="2026">2026</option>
+                <option value="2028">2028</option>
+                <option value="custom">Custom…</option>
               </select>
             </div>
           </div>
 
           <div class="field" id="custom-year-field" hidden>
-            <label for="input-custom-year">ระบุปี (ค.ศ. 4 หลัก)</label>
+            <label for="input-custom-year">Custom Year</label>
             <input id="input-custom-year" type="number" min="2009" max="2199" placeholder="2027" />
           </div>
 
           <div class="field">
             <div class="field-head-row">
-              <label>ธีมของขวัญ (Theme · แยกเวอร์ชันตามปี)</label>
+              <label>Theme</label>
               <span class="active-edition-tag" id="active-edition-tag">2027 · Obsidian &amp; Molten Gold</span>
             </div>
             <div id="theme-picker" class="theme-picker" role="radiogroup" aria-label="Gift Theme"></div>
           </div>
 
           <div class="field">
-            <label for="input-message">ข้อความอวยพร (ไม่บังคับ)</label>
+            <label for="input-message">Note <span class="opt">(optional)</span></label>
             <input
               id="input-message"
               name="message"
               type="text"
               maxlength="140"
-              placeholder="เช่น Wishing you freedom &amp; compounding peace"
+              placeholder="Short wish…"
             />
           </div>
 
@@ -150,48 +131,39 @@
 
           <div class="action-grid">
             <button type="submit" class="btn btn-secondary" id="btn-fetch-preview">
-              <span class="btn-label">ดึงข้อมูลสด &amp; พรีวิว</span>
+              <span class="btn-label">Refresh Balance</span>
             </button>
             <button type="button" class="btn btn-gold" id="btn-creator-print">
-              <span class="btn-label">Print 58mm Receipt</span>
+              <span class="btn-label">Print 58mm</span>
             </button>
           </div>
 
-          <div class="action-grid action-grid-triple">
-            <button type="button" class="btn btn-ghost" id="btn-preview-cinematic">
-              Cinematic Reveal
-            </button>
-            <button type="button" class="btn btn-ghost" id="btn-copy-link">
-              คัดลอกลิงก์
-            </button>
-            <button type="button" class="btn btn-ghost" id="btn-creator-save">
-              Save ในเครื่องนี้
-            </button>
+          <div class="utility-row">
+            <button type="button" class="btn-pill-quiet" id="btn-preview-cinematic">Preview Reveal</button>
+            <button type="button" class="btn-pill-quiet" id="btn-copy-link">Copy Link</button>
+            <button type="button" class="btn-pill-quiet" id="btn-creator-save">Save on Device</button>
           </div>
 
           <div class="share-box" id="share-box" hidden>
-            <label for="share-url-output">Shareable Gift Link &amp; QR Code</label>
             <div class="share-layout">
-              <button type="button" class="share-qr-thumb" id="btn-creator-qr" title="Click to enlarge QR Code" aria-label="Enlarge Gift QR Code">
+              <button type="button" class="share-qr-thumb" id="btn-creator-qr" title="Zoom QR Code" aria-label="Zoom Gift QR Code">
                 <span id="creator-qr-wrap"></span>
-                <span class="share-qr-caption">Tap to zoom</span>
               </button>
               <div class="share-controls">
                 <div class="share-row">
-                  <input id="share-url-output" type="text" readonly />
+                  <input id="share-url-output" type="text" readonly aria-label="Shareable Gift Link" />
                   <button type="button" class="btn-inline" id="btn-copy-link-inline">Copy</button>
                 </div>
-                <p class="share-qr-note">สแกน QR นี้เพื่อเปิดหน้าของขวัญบนมือถือทันที (ลิงก์กลับมาที่ my.cift)</p>
               </div>
             </div>
           </div>
         </form>
       </div>
 
-      <!-- Right: Live 58mm Receipt Paper Preview -->
+      <!-- Right: 58mm Receipt Preview -->
       <aside class="preview-column" aria-label="58mm Thermal Receipt Preview">
         <div class="preview-header">
-          <span>58mm Thermal Preview</span>
+          <span>58mm</span>
           <span class="preview-meta" id="preview-meta">New Year 2027</span>
         </div>
         <div class="paper-stage">
@@ -199,6 +171,10 @@
         </div>
       </aside>
     </section>
+
+    <footer class="studio-footer">
+      <span class="myc15-mark">M Y C<sup>15</sup></span>
+    </footer>
   </main>
 
   <!-- =========================================================
@@ -207,16 +183,10 @@
   <main id="gift-view" class="view screen-only" hidden>
     <header class="top-bar gift-top-bar">
       <div class="brand-lockup">
-        <span class="myc15-mark">M Y C<sup>15</sup></span>
-        <span class="brand-sep" aria-hidden="true">/</span>
         <span class="brand-mark">my.cift<sup>15</sup></span>
-        <span class="edition-pill">
-          <span class="edition-dot" aria-hidden="true"></span>
-          <span id="gift-edition-pill">NEW YEAR EDITION · MMXXVII</span>
-        </span>
       </div>
       <div class="top-actions">
-        <button type="button" class="btn-text" id="btn-skip-intro">Skip Intro</button>
+        <button type="button" class="btn-text" id="btn-skip-intro">Skip</button>
         <button type="button" class="btn-text" id="btn-goto-creator">Studio</button>
         <div class="mode-switch" role="group" aria-label="Appearance">
           <button type="button" data-set-appearance="light">Light</button>
@@ -225,44 +195,32 @@
       </div>
     </header>
 
-    <!-- ACT I: THE SEAL -->
+    <!-- ACT I: MINIMAL SEAL -->
     <section id="seal-stage" class="seal-stage">
       <div class="seal-card">
-        <div class="seal-corner tl"></div>
-        <div class="seal-corner tr"></div>
-        <div class="seal-corner bl"></div>
-        <div class="seal-corner br"></div>
-
-        <p class="seal-kicker" id="seal-kicker">NEW YEAR EDITION · MMXXVII</p>
+        <p class="seal-kicker" id="seal-kicker">NEW YEAR · 2027</p>
         <div class="seal-year" id="seal-year">2027</div>
-        <p class="seal-edition-sub" id="seal-edition-sub">Obsidian &amp; Molten Gold</p>
-        <div class="seal-rule"></div>
-
-        <p class="seal-presented">PRESENTED TO</p>
         <h1 class="seal-recipient" id="seal-recipient">My Wallet</h1>
         <p class="seal-message" id="seal-message" hidden></p>
 
         <button type="button" class="medallion-btn" id="btn-unseal">
-          <span class="medallion-ring outer"></span>
           <span class="medallion-ring inner"></span>
           <span class="medallion-core">
             <span class="medallion-btc" id="seal-symbol">₿</span>
-            <span class="medallion-label" id="seal-cta-label">UNSEAL GIFT</span>
+            <span class="medallion-label" id="seal-cta-label">OPEN</span>
           </span>
         </button>
 
-        <p class="seal-sync" id="seal-sync-status">Syncing live on-chain vault...</p>
-        <div class="seal-house-mark"><span class="myc15-mark">M Y C<sup>15</sup></span></div>
+        <p class="seal-sync" id="seal-sync-status">Syncing…</p>
       </div>
     </section>
 
-    <!-- ACT III: THE REVEALED VAULT -->
+    <!-- ACT III: MINIMAL REVEALED VAULT -->
     <section id="vault-stage" class="vault-stage" hidden>
       <div class="vault-header stagger" style="--i: 0">
         <p class="vault-headline" id="vault-headline">HAPPY NEW YEAR</p>
         <h1 class="vault-year-display" id="vault-year-display">2027</h1>
-        <p class="vault-tagline" id="vault-tagline">A TIMELESS STORE OF VALUE</p>
-        <div class="vault-recipient-badge" id="vault-recipient-badge">My Wallet</div>
+        <p class="vault-recipient-name" id="vault-recipient-badge">My Wallet</p>
         <blockquote class="vault-message" id="vault-message" hidden></blockquote>
       </div>
 
@@ -272,7 +230,7 @@
       <!-- Balance Card -->
       <article class="glass-card balance-card stagger" style="--i: 1">
         <div class="card-kicker-row">
-          <span class="live-indicator"><span class="live-dot"></span> LIVE ON-CHAIN BALANCE</span>
+          <span class="live-indicator"><span class="live-dot"></span> Balance</span>
           <span class="spot-rate" id="vault-spot-rate"></span>
         </div>
         <div class="balance-hero">
@@ -285,7 +243,7 @@
       <!-- Chart Card -->
       <article class="glass-card chart-card stagger" style="--i: 2">
         <div class="card-kicker-row">
-          <span>PORTFOLIO VALUE</span>
+          <span>Portfolio</span>
           <span>USD</span>
         </div>
         <div class="vault-chart-wrap" id="vault-chart-wrap"></div>
@@ -294,67 +252,63 @@
       <!-- Activity Card -->
       <article class="glass-card activity-card stagger" style="--i: 3">
         <div class="card-kicker-row">
-          <span>RECENT ACTIVITY</span>
+          <span>Activity</span>
           <span id="vault-tx-count"></span>
         </div>
         <ul class="vault-activity-list" id="vault-activity-list"></ul>
       </article>
 
-      <!-- Address & Actions -->
+      <!-- Address, QR & Actions -->
       <article class="glass-card actions-card stagger" style="--i: 4">
         <div class="vault-identity-row">
-          <button type="button" class="vault-qr-card" id="btn-vault-qr" title="Click to enlarge QR Code" aria-label="Enlarge Gift QR Code">
+          <button type="button" class="vault-qr-card" id="btn-vault-qr" title="Zoom QR Code" aria-label="Zoom Gift QR Code">
             <span class="vault-qr-svg" id="vault-qr-wrap"></span>
-            <span class="vault-qr-label">SCAN LINK</span>
           </button>
           <div class="address-strip">
-            <span class="address-label">BITCOIN ADDRESS</span>
+            <span class="address-label">Address</span>
             <code class="address-code" id="vault-address"></code>
-            <p class="vault-qr-hint">สแกน QR เพื่อเปิดลิงก์ my.cift บนอีกเครื่องได้ทันที</p>
           </div>
         </div>
+
         <div class="vault-btn-row">
-          <button type="button" class="btn btn-gold" id="btn-gift-print">Print 58mm Receipt</button>
+          <button type="button" class="btn btn-gold" id="btn-gift-print">Print 58mm</button>
           <a class="btn btn-secondary" id="btn-view-mempool" target="_blank" rel="noopener noreferrer">
-            View on Mempool ↗
+            Mempool ↗
           </a>
         </div>
-        <div class="vault-btn-row vault-btn-row-sub">
-          <button type="button" class="btn btn-ghost" id="btn-gift-save">Save to Device</button>
-          <button type="button" class="btn btn-ghost" id="btn-copy-address">Copy Address</button>
-          <button type="button" class="btn btn-ghost" id="btn-copy-gift-url">Copy Gift Link</button>
-          <button type="button" class="btn btn-ghost" id="btn-replay">Replay Reveal</button>
+
+        <div class="utility-row utility-row-4">
+          <button type="button" class="btn-pill-quiet" id="btn-gift-save">Save on Device</button>
+          <button type="button" class="btn-pill-quiet" id="btn-copy-address">Copy Address</button>
+          <button type="button" class="btn-pill-quiet" id="btn-copy-gift-url">Copy Link</button>
+          <button type="button" class="btn-pill-quiet" id="btn-replay">Replay</button>
         </div>
       </article>
 
       <footer class="vault-footer stagger" style="--i: 5">
-        <div class="vault-house-mark"><span class="myc15-mark">M Y C<sup>15</sup></span></div>
+        <span class="myc15-mark">M Y C<sup>15</sup></span>
         <span class="vault-signature" id="vault-signature">GRAPH.MYC</span>
       </footer>
     </section>
   </main>
 
   <!-- =========================================================
-       LARGE SCANNABLE QR MODAL (native <dialog>)
+       MINIMAL QR MODAL (native <dialog>)
        ========================================================= -->
   <dialog id="qr-modal" class="qr-modal screen-only" aria-labelledby="qr-modal-title">
     <div class="qr-modal-card">
-      <button type="button" class="qr-modal-close" id="btn-qr-modal-close" aria-label="Close QR dialog">×</button>
-      <p class="qr-modal-kicker" id="qr-modal-kicker">MY.CIFT GIFT LINK</p>
+      <button type="button" class="qr-modal-close" id="btn-qr-modal-close" aria-label="Close">×</button>
+      <p class="qr-modal-kicker" id="qr-modal-kicker">MY.CIFT</p>
       <h2 class="qr-modal-title" id="qr-modal-title">My Wallet</h2>
       <div class="qr-modal-frame" id="qr-modal-svg"></div>
-      <p class="qr-modal-hint">สแกนด้วยกล้องมือถือเพื่อเปิดของขวัญหน้านี้</p>
       <code class="qr-modal-url" id="qr-modal-url"></code>
       <div class="qr-modal-actions">
-        <button type="button" class="btn btn-gold" id="btn-qr-modal-copy">Copy Gift Link</button>
-        <button type="button" class="btn btn-ghost" id="btn-qr-modal-done">ปิด</button>
+        <button type="button" class="btn btn-gold" id="btn-qr-modal-copy">Copy Link</button>
+        <button type="button" class="btn btn-ghost" id="btn-qr-modal-done">Close</button>
       </div>
     </div>
   </dialog>
 
-  <!-- =========================================================
-       DEDICATED 58MM THERMAL PRINT SURFACE (@media print only)
-       ========================================================= -->
   <section id="print-receipt" class="print-only" aria-hidden="true"></section>
 
   <script src="./src/vendor/qrcode.js"></script>
