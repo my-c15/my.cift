@@ -1,10 +1,10 @@
 /**
- * Custom GLSL shaders for my.cift's Tiered Luxury Cinema Reveal Engine:
- *  1. Volumetric backdrop + cumulative stage-surge ripples + coronal energy vortex
- *     + Voronoi molten fracture + singularity compression + cathedral god-rays
- *     + up to 3 staggered prismatic RGB shockwaves + theme-specific worlds.
- *  2. 6,000-particle 3D GPU particle system with progressive tier gating (`aTierGate`),
- *     cumulative vortex acceleration, singularity compression, and scaled bokeh burst.
+ * Custom GLSL shaders for my.cift's AAA Gacha Cutscene Reveal Engine:
+ *  1. Full-screen celestial cutscene sky + spinning sacred-geometry Astrolabe summoning circle
+ *     + horizontal Anamorphic lens flare + sky-piercing Pillar of Light + Voronoi molten fracture
+ *     + Anime Impact Frame starburst + seamless 360° volumetric god-rays + triple prismatic shockwaves.
+ *  2. 3D Hyperspace Warp Star-Streaks (900 stretched 3D speedlines flying past camera).
+ *  3. 6,000-particle 3D GPU starfield with progressive tier gating (`aTierGate`) & prismatic sparkle.
  */
 
 export const VOLUMETRIC_VERTEX = /* glsl */ `
@@ -25,18 +25,24 @@ export const VOLUMETRIC_FRAGMENT = /* glsl */ `
   uniform float uCenterY;      // Medallion center Y offset in UV-height space (-0.5..+0.5)
   uniform float uDark;
   uniform int   uMode;         // 0=newyear, 1=christmas, 2=lunar, 3=birthday, 4=archival
+  uniform float uCutscene;     // 0..1 deep celestial wishing-sky stage opacity during cutscene
   uniform float uCharge;       // 0..1 syncing energy build
   uniform float uArmed;        // 0..1 vault armed ambient glow
   uniform float uArmWave;      // 0..1.4 subtle razor-thin lock-in ripple when armed
-  uniform float uStagePulse;   // 0..1.4 crisp concentric surge wave on each cumulative tier step
-  uniform float uEnergy;       // 0..1.8 accumulated buildup intensity across stages
-  uniform float uSingularity;  // 0..1 Tier 4/5 breathless compression right before detonation
-  uniform float uCrack;        // 0..1.5 Voronoi molten fracture intensity
-  uniform float uRupture;      // 0..2.0 volumetric cathedral god-rays & nebula burst
+  uniform float uStagePulse;   // 0..1.4 crisp concentric surge wave on each rarity color-shift
+  uniform float uEnergy;       // 0..2.0 accumulated buildup intensity across stages
+  uniform float uAstrolabe;    // 0..1 sacred-geometry summoning circle visibility
+  uniform float uTierLevel;    // 1..5 active gacha rarity stage (unlocks concentric magic rings)
+  uniform float uAnamorphic;   // 0..2.0 iconic horizontal gacha lens flare streak
+  uniform float uPillar;       // 0..2.0 sky-piercing vertical pillar of light
+  uniform float uPrismatic;    // 0..1 iridescent 6-star rainbow spectrum modulation
+  uniform float uImpactFrame;  // 0..1 anime high-contrast black-and-white starburst hit-stop!
+  uniform float uCrack;        // 0..1.6 Voronoi molten fracture intensity
+  uniform float uRupture;      // 0..2.1 volumetric cathedral god-rays & nebula burst
   uniform float uShock;        // 0..1.9 primary prismatic shockwave
   uniform float uShock2;       // 0..1.9 secondary shockwave (Tier 3+)
   uniform float uShock3;       // 0..1.9 tertiary shockwave (Tier 4+)
-  uniform float uFlash;        // 0..1.5 white-hot supernova peak
+  uniform float uFlash;        // 0..1.6 white-hot supernova peak
   uniform float uVisibility;   // 0..1 master cinema opacity (settles cleanly into my.cora UI)
 
   uniform vec3  uColPrimary;
@@ -78,7 +84,10 @@ export const VOLUMETRIC_FRAGMENT = /* glsl */ `
     return v;
   }
 
-  // Cellular Voronoi returning crisp edge distance (d2 - d1) for molten crystal fractures
+  vec3 rainbow(float t) {
+    return 0.54 + 0.46 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+  }
+
   float voronoiEdge(vec2 p) {
     vec2 n = floor(p);
     vec2 f = fract(p);
@@ -102,17 +111,59 @@ export const VOLUMETRIC_FRAGMENT = /* glsl */ `
     return sqrt(d2) - sqrt(d1);
   }
 
+  // Crisp mathematical Gacha Summoning Astrolabe / Magic Circle
+  float astrolabePattern(vec2 p, float dist, float angle, float level, float time) {
+    float acc = 0.0;
+
+    // Inner precision dial ring + 12 celestial ticks (Stage 1+)
+    float r1 = exp(-abs(dist - 0.255) * 210.0);
+    float ticks1 = exp(-abs(dist - 0.275) * 90.0) * smoothstep(0.86, 0.99, cos((angle + time * 0.55) * 12.0));
+    acc += (r1 * 0.85 + ticks1 * 0.75);
+
+    // Stage 2+: Counter-rotating rune halo + 24 fine horology notches
+    if (level >= 1.5) {
+      float w2 = smoothstep(1.5, 2.0, level);
+      float r2 = exp(-abs(dist - 0.365) * 190.0);
+      float r2b = exp(-abs(dist - 0.388) * 240.0) * 0.6;
+      float dashes = exp(-abs(dist - 0.376) * 110.0) * smoothstep(0.35, 0.85, cos((angle - time * 0.8) * 24.0));
+      acc += (r2 + r2b + dashes * 0.7) * w2;
+    }
+
+    // Stage 3+ (5-Star Gold!): Sacred 8-point celestial star polygon + outer compass!
+    if (level >= 2.5) {
+      float w3 = smoothstep(2.5, 3.0, level);
+      float aRot = angle + time * 0.35;
+      float oct1 = abs(cos(aRot * 4.0));
+      float starRadius = 0.33 + 0.13 * pow(oct1, 1.5);
+      float starLine = exp(-abs(dist - starRadius) * 125.0);
+      float r3 = exp(-abs(dist - 0.485) * 180.0);
+      float cardinal = exp(-abs(dist - 0.485) * 32.0) * pow(max(0.0, cos((angle - time * 0.45) * 4.0)), 14.0);
+      acc += (starLine * 0.8 + r3 * 0.85 + cardinal * 1.1) * w3;
+    }
+
+    // Stage 4+ (Sovereign / Celestial): Outer grand summoning cathedral ring + 6-point hexagram rays
+    if (level >= 3.5) {
+      float w4 = smoothstep(3.5, 4.0, level);
+      float r4 = exp(-abs(dist - 0.62) * 165.0);
+      float r4Ticks = exp(-abs(dist - 0.64) * 75.0) * smoothstep(0.75, 0.98, cos((angle + time * 1.1) * 36.0));
+      float hex = exp(-abs(dist - (0.50 + 0.12 * abs(cos((angle - time * 0.6) * 3.0)))) * 110.0);
+      acc += (r4 * 0.9 + r4Ticks * 0.85 + hex * 0.7) * w4;
+    }
+
+    return acc;
+  }
+
   vec4 prismaticWave(float dist, float shock, float widthScale, float strength, vec3 colPrim, vec3 colAcc) {
     if (shock <= 0.001 || shock >= 1.92) return vec4(0.0);
     float fade = smoothstep(0.0, 0.05, shock) * (1.0 - smoothstep(0.95, 1.82, shock));
-    float rad = shock * 1.22;
-    float rR = exp(-pow((dist - (rad + 0.015)) * (32.0 * widthScale), 2.0));
-    float rG = exp(-pow((dist - rad) * (36.0 * widthScale), 2.0));
-    float rB = exp(-pow((dist - (rad - 0.015)) * (32.0 * widthScale), 2.0));
-    vec3 prism = vec3(rR, rG, rB) * mix(vec3(1.0), colAcc * 1.42, 0.5);
-    float echo = exp(-pow((dist - max(0.0, rad - 0.12)) * 42.0, 2.0)) * 0.42;
-    vec3 c = (prism * 1.65 + colPrim * echo) * fade * strength;
-    float a = clamp((rG + echo) * fade * 0.9 * strength, 0.0, 0.96);
+    float rad = shock * 1.24;
+    float rR = exp(-pow((dist - (rad + 0.016)) * (30.0 * widthScale), 2.0));
+    float rG = exp(-pow((dist - rad) * (34.0 * widthScale), 2.0));
+    float rB = exp(-pow((dist - (rad - 0.016)) * (30.0 * widthScale), 2.0));
+    vec3 prism = vec3(rR, rG, rB) * mix(vec3(1.0), colAcc * 1.45, 0.45);
+    float echo = exp(-pow((dist - max(0.0, rad - 0.12)) * 40.0, 2.0)) * 0.45;
+    vec3 c = (prism * 1.7 + colPrim * echo) * fade * strength;
+    float a = clamp((rG + echo) * fade * 0.92 * strength, 0.0, 0.98);
     return vec4(c, a);
   }
 
@@ -122,26 +173,39 @@ export const VOLUMETRIC_FRAGMENT = /* glsl */ `
     float dist = length(p);
     float angle = atan(p.y, p.x);
 
-    // Gravitational shockwave & singularity UV lensing
-    float shockDist = dist - uShock * 1.22;
+    // Gravitational shockwave UV lensing
+    float shockDist = dist - uShock * 1.24;
     float shockBand = exp(-shockDist * shockDist * 70.0) * smoothstep(0.0, 0.07, uShock) * (1.0 - smoothstep(1.05, 1.82, uShock));
     vec2 dir = dist > 0.0001 ? p / dist : vec2(0.0);
-    vec2 pWarped = p - dir * shockBand * 0.075;
-    if (uSingularity > 0.001) {
-      float pull = exp(-dist * 2.2) * uSingularity * 0.16;
-      pWarped += dir * pull;
-    }
+    vec2 pWarped = p - dir * shockBand * 0.08;
+
+    // Prismatic rainbow tint blended cleanly into Tier 4/5 colors
+    vec3 prismSpec = rainbow(angle / 6.28318 + dist * 0.7 - uTime * 0.45);
+    vec3 activePrim = mix(uColPrimary, mix(uColPrimary, prismSpec, 0.65), uPrismatic);
+    vec3 activeAcc  = mix(uColAccent, mix(vec3(1.0, 0.97, 0.88), prismSpec, 0.45), uPrismatic);
 
     vec3 col = vec3(0.0);
     float alpha = 0.0;
 
     // ---------------------------------------------------------
-    // 1. Theme-Specific Atmospheric Shader Field
+    // 0. Celestial Cutscene Sky Backdrop (Transforms page into a wishing sky!)
+    // ---------------------------------------------------------
+    if (uCutscene > 0.001) {
+      float neb = fbm(pWarped * 2.2 + vec2(uTime * 0.12, -uTime * 0.09));
+      float neb2 = fbm(pWarped * 4.1 - vec2(uTime * 0.16, uTime * 0.11));
+      vec3 skyBase = mix(uColDeep * 0.45, activePrim * 0.24, exp(-dist * 1.45) * (0.55 + 0.45 * neb));
+      skyBase += activeAcc * pow(clamp(neb * neb2 * 2.5, 0.0, 1.0), 2.4) * exp(-dist * 1.2) * (0.28 + uEnergy * 0.22);
+      col = mix(col, skyBase, uCutscene);
+      alpha = max(alpha, uCutscene * 0.94);
+    }
+
+    // ---------------------------------------------------------
+    // 1. Theme-Specific Ambient Field (Visible before & after cutscene)
     // ---------------------------------------------------------
     float radialMask = exp(-dist * dist * 2.4);
-    float lightLift = mix(0.68, 0.0, uDark);
-    vec3 primL = mix(uColPrimary, vec3(1.0, 0.96, 0.86), lightLift * 0.55);
-    vec3 accL  = mix(uColAccent,  vec3(1.0, 0.98, 0.92), lightLift * 0.55);
+    float lightLift = mix(0.68, 0.0, max(uDark, uCutscene));
+    vec3 primL = mix(activePrim, vec3(1.0, 0.96, 0.86), lightLift * 0.55);
+    vec3 accL  = mix(activeAcc,  vec3(1.0, 0.98, 0.92), lightLift * 0.55);
 
     if (uMode == 1) {
       float wave1 = sin(pWarped.x * 2.8 + fbm(pWarped * 2.1 + uTime * 0.18) * 3.4 - uTime * 0.32);
@@ -150,36 +214,35 @@ export const VOLUMETRIC_FRAGMENT = /* glsl */ `
       float curtain2 = exp(-abs(pWarped.y + 0.08 - wave2 * 0.18) * 6.5);
       float shimmer = 0.65 + 0.35 * sin(pWarped.x * 16.0 + uTime * 1.2);
       vec3 aurora = primL * curtain1 * shimmer + accL * curtain2 * 0.8;
-      col += aurora * (0.22 + 0.32 * uArmed + 0.38 * uEnergy + 0.65 * uRupture);
-      alpha += (curtain1 * 0.22 + curtain2 * 0.16) * (0.28 + 0.72 * uDark);
+      col += aurora * (0.22 + 0.32 * uArmed + 0.32 * uEnergy + 0.65 * uRupture);
+      alpha = max(alpha, (curtain1 * 0.22 + curtain2 * 0.16) * (0.28 + 0.72 * max(uDark, uCutscene)));
     } else if (uMode == 2) {
       float silk = fbm(vec2(pWarped.x * 2.6 + uTime * 0.14, pWarped.y * 1.9 - uTime * 0.11));
       float ribbon = smoothstep(0.46, 0.72, sin(silk * 7.5 + pWarped.y * 3.0) * 0.5 + 0.5);
-      vec3 silkCol = mix(uColPrimary, accL, ribbon * 0.65);
-      col += silkCol * radialMask * (0.26 + 0.35 * uArmed + 0.42 * uEnergy + 0.55 * uRupture);
-      col += accL * pow(ribbon, 3.0) * radialMask * (0.2 + 0.4 * uEnergy + 0.55 * uRupture);
-      alpha += radialMask * (0.14 + 0.32 * uDark);
+      vec3 silkCol = mix(activePrim, accL, ribbon * 0.65);
+      col += silkCol * radialMask * (0.24 + 0.32 * uArmed + 0.36 * uEnergy + 0.55 * uRupture);
+      alpha = max(alpha, radialMask * (0.14 + 0.32 * max(uDark, uCutscene)));
     } else if (uMode == 3) {
       float c1 = fbm(pWarped * 3.4 + vec2(uTime * 0.16, -uTime * 0.12));
       float c2 = fbm(pWarped * 5.2 - vec2(uTime * 0.12, uTime * 0.18));
       float caustic = pow(clamp(c1 * c2 * 2.6, 0.0, 1.0), 2.2);
-      col += mix(primL, accL, c1) * caustic * (0.45 + 0.5 * uEnergy + 0.85 * uRupture);
-      alpha += caustic * (0.18 + 0.24 * uDark);
+      col += mix(primL, accL, c1) * caustic * (0.42 + 0.45 * uEnergy + 0.85 * uRupture);
+      alpha = max(alpha, caustic * (0.18 + 0.24 * max(uDark, uCutscene)));
     } else if (uMode == 4) {
       float ring = exp(-abs(dist - (0.22 + 0.015 * sin(uTime * 1.4))) * 68.0);
       float crossH = exp(-abs(pWarped.y) * 110.0) * exp(-dist * 3.4);
-      col += accL * (ring * 0.55 + crossH * 0.4) * (0.35 + 0.65 * uArmed + 0.5 * uEnergy + 0.9 * uRupture);
-      alpha += (ring + crossH) * (0.16 + 0.22 * uDark);
+      col += accL * (ring * 0.55 + crossH * 0.4) * (0.35 + 0.65 * uArmed + 0.45 * uEnergy + 0.9 * uRupture);
+      alpha = max(alpha, (ring + crossH) * (0.16 + 0.22 * max(uDark, uCutscene)));
     } else {
       vec2 angDir0 = vec2(cos(angle), sin(angle));
       float flow = fbm(angDir0 * 1.8 + vec2(dist * 3.2 - uTime * 0.35));
       float glow = exp(-dist * dist * 7.5) * (0.72 + 0.28 * flow);
-      col += mix(primL, accL, 0.55 + 0.35 * flow) * glow * (0.42 + 0.42 * uArmed + 0.5 * uEnergy + 0.6 * uRupture);
-      alpha += glow * (0.14 + 0.28 * uDark);
+      col += mix(primL, accL, 0.55 + 0.35 * flow) * glow * (0.40 + 0.40 * uArmed + 0.48 * uEnergy + 0.6 * uRupture);
+      alpha = max(alpha, glow * (0.14 + 0.28 * max(uDark, uCutscene)));
     }
 
     // ---------------------------------------------------------
-    // 2. Sync Charging Arc, Armed Lock-In Ripple & Cumulative Stage Surge
+    // 2. Sync Charging Arc, Armed Lock-In Ripple & Summoning Astrolabe
     // ---------------------------------------------------------
     if (uCharge > 0.001) {
       float chargeR = mix(0.32, 0.20, uCharge);
@@ -187,77 +250,89 @@ export const VOLUMETRIC_FRAGMENT = /* glsl */ `
       float arc = smoothstep(-0.2, 0.85, sin(angle * 2.0 - uTime * 4.2));
       float chargeGlow = exp(-ringD * 68.0) * (0.35 + 0.65 * arc) * uCharge;
       col += mix(accL, vec3(1.0, 0.99, 0.94), 0.55) * chargeGlow * 1.45;
-      alpha += chargeGlow * (0.35 + 0.35 * uDark);
+      alpha = max(alpha, chargeGlow * (0.35 + 0.35 * uDark));
     }
 
     if (uArmWave > 0.001 && uArmWave < 1.35) {
       float wFade = smoothstep(0.0, 0.08, uArmWave) * (1.0 - smoothstep(0.65, 1.32, uArmWave));
       float wRing = exp(-pow((dist - (0.18 + uArmWave * 0.42)) * 54.0, 2.0));
       col += mix(accL, vec3(1.0, 0.98, 0.92), 0.5) * wRing * wFade * 1.1;
-      alpha += wRing * wFade * (0.32 + 0.38 * uDark);
+      alpha = max(alpha, wRing * wFade * (0.32 + 0.38 * uDark));
     }
 
-    // Cumulative stage-up energy corona + crisp step-up surge pulse ring
+    // Sacred-Geometry Gacha Summoning Astrolabe (escalates with each rarity stage!)
+    if (uAstrolabe > 0.001) {
+      float astro = astrolabePattern(pWarped, dist, angle, uTierLevel, uTime);
+      vec3 astroCol = mix(activePrim * 1.45, activeAcc * 1.55, 0.55);
+      col += astroCol * astro * uAstrolabe * (0.85 + uEnergy * 0.35);
+      alpha = max(alpha, clamp(astro * uAstrolabe * 0.9, 0.0, 0.96));
+    }
+
+    // Cumulative stage-up energy corona + crisp rarity-mutation surge ring
     if (uEnergy > 0.001) {
       float swAng = angle - uTime * (0.55 + uEnergy * 0.65);
       float swirl = fbm(vec2(cos(swAng), sin(swAng)) * 2.4 + vec2(dist * 3.5 - uTime * 1.1));
-      float coronaR = 0.20 + 0.06 * min(uEnergy, 1.5);
-      float corona = exp(-pow((dist - coronaR) * (8.5 - min(uEnergy, 1.2) * 2.5), 2.0)) * (0.5 + 0.65 * swirl);
-      float energyBoost = min(uEnergy, 1.8);
-      col += mix(uColPrimary * 1.3, vec3(1.0, 0.98, 0.90), clamp(energyBoost * 0.45, 0.0, 0.85)) * corona * energyBoost * 1.15;
-      alpha = max(alpha, clamp(corona * energyBoost * (0.36 + 0.38 * uDark), 0.0, 0.9));
+      float coronaR = 0.21 + 0.055 * min(uEnergy, 1.6);
+      float corona = exp(-pow((dist - coronaR) * (8.2 - min(uEnergy, 1.3) * 2.4), 2.0)) * (0.5 + 0.65 * swirl);
+      float eb = min(uEnergy, 1.9);
+      col += mix(activePrim * 1.4, vec3(1.0, 0.98, 0.92), clamp(eb * 0.42, 0.0, 0.85)) * corona * eb * 1.1;
+      alpha = max(alpha, clamp(corona * eb * 0.65, 0.0, 0.92));
     }
 
     if (uStagePulse > 0.001 && uStagePulse < 1.38) {
-      float sFade = smoothstep(0.0, 0.06, uStagePulse) * (1.0 - smoothstep(0.55, 1.34, uStagePulse));
-      float sRing = exp(-pow((dist - (0.14 + uStagePulse * 0.72)) * 44.0, 2.0));
-      float sInner = exp(-pow((dist - (0.14 + uStagePulse * 0.56)) * 62.0, 2.0)) * 0.5;
-      vec3 pulseCol = mix(uColAccent * 1.35, vec3(1.0, 0.99, 0.94), 0.6);
-      col += pulseCol * (sRing + sInner) * sFade * (1.25 + uEnergy * 0.45);
-      alpha = max(alpha, clamp((sRing + sInner) * sFade * 0.78, 0.0, 0.94));
+      float sFade = smoothstep(0.0, 0.05, uStagePulse) * (1.0 - smoothstep(0.55, 1.34, uStagePulse));
+      float sRing = exp(-pow((dist - (0.12 + uStagePulse * 0.86)) * 40.0, 2.0));
+      float sInner = exp(-pow((dist - (0.12 + uStagePulse * 0.66)) * 58.0, 2.0)) * 0.55;
+      vec3 pulseCol = mix(activeAcc * 1.45, vec3(1.0, 0.99, 0.96), 0.55);
+      col += pulseCol * (sRing + sInner) * sFade * (1.5 + uEnergy * 0.45);
+      alpha = max(alpha, clamp((sRing + sInner) * sFade * 0.9, 0.0, 0.98));
     }
 
     // ---------------------------------------------------------
-    // 3. Voronoi Molten Fracture Web (Accumulates from Stage 2 -> Stage 5)
+    // 3. Sky-Piercing Vertical Pillar of Light & Horizontal Anamorphic Flare
+    // ---------------------------------------------------------
+    if (uPillar > 0.001) {
+      float widthTight = mix(42.0, 18.0, clamp(uPillar * 0.55, 0.0, 1.0));
+      float beamCore = exp(-abs(pWarped.x) * (widthTight * 2.4));
+      float beamHalo = exp(-abs(pWarped.x) * widthTight) * 0.48;
+      float beamNoise = 0.78 + 0.22 * fbm(vec2(pWarped.x * 12.0, pWarped.y * 3.0 - uTime * 3.8));
+      vec3 pillarCol = mix(activePrim * 1.35, vec3(1.0, 0.99, 0.95), beamCore * 0.65);
+      col += pillarCol * (beamCore * 1.15 + beamHalo * 0.65) * beamNoise * min(uPillar, 1.4);
+      alpha = max(alpha, clamp((beamCore + beamHalo) * uPillar * 0.8, 0.0, 0.98));
+    }
+
+    if (uAnamorphic > 0.001) {
+      float streakY = exp(-abs(pWarped.y) * 110.0) * exp(-abs(pWarped.x) * 1.35);
+      float streakGlow = exp(-abs(pWarped.y) * 28.0) * exp(-abs(pWarped.x) * 2.4) * 0.36;
+      float diamond = exp(-(abs(pWarped.x) + abs(pWarped.y)) * 16.0) * 0.55;
+      vec3 flareCol = mix(activeAcc * 1.35, vec3(1.0, 0.99, 0.96), 0.55);
+      col += flareCol * (streakY * 1.7 + streakGlow + diamond) * min(uAnamorphic, 1.5);
+      alpha = max(alpha, clamp((streakY + streakGlow + diamond) * uAnamorphic * 0.84, 0.0, 0.98));
+    }
+
+    // ---------------------------------------------------------
+    // 4. Voronoi Molten Fracture Web (Intensifies across higher tiers)
     // ---------------------------------------------------------
     if (uCrack > 0.001) {
-      float cNorm = min(uCrack, 1.5);
-      float veilDim = smoothstep(0.0, 1.0, cNorm) * (0.35 + 0.40 * uDark);
-      col = mix(col, uColDeep * 0.38, veilDim * 0.72);
-      alpha = max(alpha, veilDim * 0.80);
-
-      float radiusMask = smoothstep(0.28 + cNorm * 1.18, 0.14 + cNorm * 0.22, dist);
-      float edge1 = voronoiEdge(pWarped * 5.2 + vec2(0.4, -0.2));
-      float edge2 = voronoiEdge(pWarped * 10.6 - vec2(1.1, 0.7));
-      float crackLine1 = smoothstep(0.044 * (0.4 + cNorm), 0.004, edge1);
-      float crackLine2 = smoothstep(0.032 * cNorm, 0.003, edge2) * smoothstep(0.35, 1.0, cNorm) * 0.78;
+      float cNorm = min(uCrack, 1.45);
+      float radiusMask = smoothstep(0.32 + cNorm * 1.15, 0.12 + cNorm * 0.22, dist);
+      float edge1 = voronoiEdge(pWarped * 5.4 + vec2(0.4, -0.2));
+      float edge2 = voronoiEdge(pWarped * 10.8 - vec2(1.1, 0.7));
+      float crackLine1 = smoothstep(0.036 * (0.45 + cNorm * 0.7), 0.004, edge1);
+      float crackLine2 = smoothstep(0.026 * cNorm, 0.003, edge2) * smoothstep(0.35, 1.0, cNorm) * 0.72;
       float crackEnergy = (crackLine1 + crackLine2) * radiusMask * cNorm;
 
-      vec3 molten = mix(uColPrimary * 1.85, vec3(1.0, 0.98, 0.90), clamp(crackEnergy * 0.85, 0.0, 1.0));
-      col += molten * crackEnergy * (2.4 + cNorm * 0.8);
-      alpha = max(alpha, clamp(crackEnergy * 1.15, 0.0, 0.98));
+      vec3 molten = mix(activePrim * 1.65, vec3(1.0, 0.98, 0.92), clamp(crackEnergy * 0.65, 0.0, 0.85));
+      col += molten * crackEnergy * (1.75 + cNorm * 0.55);
+      alpha = max(alpha, clamp(crackEnergy * 1.05, 0.0, 0.98));
 
-      float coreImplode = exp(-dist * dist * (20.0 - min(cNorm, 1.2) * 5.0)) * cNorm * 1.75;
-      col += mix(uColAccent, vec3(1.0, 0.99, 0.94), 0.72) * coreImplode;
-      alpha = max(alpha, clamp(coreImplode * 0.85, 0.0, 0.97));
+      float coreImplode = exp(-dist * dist * 24.0) * cNorm * 0.58;
+      col += mix(activeAcc, vec3(1.0, 0.99, 0.95), 0.55) * coreImplode;
+      alpha = max(alpha, clamp(coreImplode * 0.75, 0.0, 0.95));
     }
 
     // ---------------------------------------------------------
-    // 3B. Singularity Freeze Compression (Tier 4/5 breathless pre-detonation beat)
-    // ---------------------------------------------------------
-    if (uSingularity > 0.001) {
-      float darken = smoothstep(0.0, 1.0, uSingularity) * (0.58 + 0.32 * uDark);
-      col = mix(col, uColDeep * 0.15, darken * (1.0 - exp(-dist * 4.5)));
-      alpha = max(alpha, darken * 0.86);
-
-      float pinpoint = exp(-dist * dist * (85.0 - uSingularity * 35.0)) * (1.5 + uSingularity * 2.8);
-      float lensRing = exp(-pow((dist - mix(0.26, 0.09, uSingularity)) * 65.0, 2.0)) * uSingularity * 1.8;
-      col += vec3(1.0, 0.99, 0.95) * pinpoint + mix(uColAccent, vec3(1.0), 0.65) * lensRing;
-      alpha = max(alpha, clamp((pinpoint + lensRing) * 0.92, 0.0, 0.98));
-    }
-
-    // ---------------------------------------------------------
-    // 4. Volumetric Crepuscular God-Rays (Seamless 360° polar sampling)
+    // 5. Volumetric Crepuscular God-Rays (Seamless 360° polar sampling)
     // ---------------------------------------------------------
     if (uRupture > 0.001) {
       vec2 rayDir1 = vec2(cos(angle + uTime * 0.14), sin(angle + uTime * 0.14));
@@ -266,42 +341,118 @@ export const VOLUMETRIC_FRAGMENT = /* glsl */ `
       float rayNoise2 = fbm(rayDir2 * 5.6 + vec2(-dist * 0.9 + uTime * 0.72, dist * 0.5));
       float rays = pow(clamp(rayNoise1 * 0.65 + rayNoise2 * 0.58, 0.0, 1.0), 1.85);
       float beams = 0.32 + 0.68 * pow(0.5 + 0.5 * sin(angle * 14.0 + rayNoise1 * 3.8), 2.3);
-      float falloffScale = mix(1.65, 0.92, clamp(uRupture * 0.55, 0.0, 1.0));
+      float falloffScale = mix(1.65, 0.88, clamp(uRupture * 0.55, 0.0, 1.0));
       float rayFalloff = exp(-dist * falloffScale) * (0.28 + 0.72 * smoothstep(0.0, 0.09, dist));
       float volumetric = rays * beams * rayFalloff * uRupture;
 
-      vec3 rayColor = mix(uColPrimary * 1.45, vec3(1.0, 0.98, 0.92), exp(-dist * 1.8));
-      col += rayColor * volumetric * 3.5;
-      alpha = max(alpha, clamp(volumetric * 1.5, 0.0, 0.97));
+      vec3 rayColor = mix(activePrim * 1.45, vec3(1.0, 0.98, 0.92), exp(-dist * 1.8));
+      col += rayColor * volumetric * 3.6;
+      alpha = max(alpha, clamp(volumetric * 1.52, 0.0, 0.98));
 
-      float nebula = exp(-dist * dist * (2.6 - min(uRupture, 1.6) * 0.7)) * uRupture;
-      col += mix(uColAccent, vec3(1.0, 0.98, 0.92), 0.55) * nebula * 1.25;
-      alpha = max(alpha, clamp(nebula * 0.84, 0.0, 0.95));
+      float nebula = exp(-dist * dist * (3.2 - min(uRupture, 1.5) * 0.6)) * uRupture;
+      col += mix(activePrim * 1.2, activeAcc, 0.55) * nebula * 0.78;
+      alpha = max(alpha, clamp(nebula * 0.80, 0.0, 0.95));
     }
 
     // ---------------------------------------------------------
-    // 5. Up to 3 Staggered Prismatic Gravitational Shockwaves (Scaled by Tier)
+    // 6. Up to 3 Staggered Prismatic Gravitational Shockwaves
     // ---------------------------------------------------------
-    vec4 w1 = prismaticWave(dist, uShock, 1.0, 1.0, uColPrimary, uColAccent);
-    vec4 w2 = prismaticWave(dist, uShock2, 1.18, 0.85, uColAccent, vec3(1.0, 0.97, 0.88));
-    vec4 w3 = prismaticWave(dist, uShock3, 1.32, 0.75, uColPrimary, vec3(1.0, 0.99, 0.94));
+    vec4 w1 = prismaticWave(dist, uShock, 1.0, 1.0, activePrim, activeAcc);
+    vec4 w2 = prismaticWave(dist, uShock2, 1.18, 0.88, activeAcc, vec3(1.0, 0.97, 0.88));
+    vec4 w3 = prismaticWave(dist, uShock3, 1.32, 0.78, activePrim, vec3(1.0, 0.99, 0.95));
     col += w1.rgb + w2.rgb + w3.rgb;
     alpha = max(alpha, max(w1.a, max(w2.a, w3.a)));
 
     // ---------------------------------------------------------
-    // 6. Supernova Peak Bloom
+    // 7. Supernova Peak Bloom
     // ---------------------------------------------------------
     if (uFlash > 0.001) {
-      float bloom = exp(-dist * dist * max(0.35, 1.8 - uFlash * 1.05)) * uFlash;
-      vec3 flashCol = mix(uColAccent * 1.15, vec3(1.0, 0.99, 0.96), 0.80);
-      col += flashCol * bloom * 1.8;
-      alpha = max(alpha, clamp(bloom * 0.97, 0.0, 0.99));
+      float bloom = exp(-dist * dist * max(0.32, 1.8 - uFlash * 1.05)) * uFlash;
+      vec3 flashCol = mix(activeAcc * 1.15, vec3(1.0, 0.99, 0.96), 0.82);
+      col += flashCol * bloom * 1.9;
+      alpha = max(alpha, clamp(bloom * 0.98, 0.0, 0.99));
     }
 
-    // Silky AgX-inspired highlight rolloff
-    col = col / (1.0 + col * 0.42);
+    // ---------------------------------------------------------
+    // 8. ANIME GACHA IMPACT FRAME / HIT-STOP (Stark graphic starburst freeze!)
+    // ---------------------------------------------------------
+    if (uImpactFrame > 0.001) {
+      float speedLines = smoothstep(0.62, 0.96, sin(angle * 42.0 + sin(angle * 11.0) * 2.5));
+      float radialBurst = speedLines * smoothstep(0.14, 0.55, dist);
+      float starCore = exp(-dist * dist * 46.0) * 3.5;
+      float ringCut = exp(-pow((dist - mix(0.28, 0.11, uImpactFrame)) * 75.0, 2.0)) * 2.2;
+      float horizSlash = exp(-abs(p.y) * 140.0) * 2.4;
+      vec3 impactCol = vec3(0.02, 0.02, 0.03)
+        + mix(activeAcc, vec3(1.0), 0.78) * (radialBurst * 1.5 + starCore + ringCut + horizSlash);
+      col = mix(col, impactCol, clamp(uImpactFrame * 1.15, 0.0, 0.96));
+      alpha = max(alpha, clamp(uImpactFrame * 0.98, 0.0, 0.99));
+    }
+
+    // Filmic ACES-inspired highlight rolloff (preserves vivid sapphire/violet/gold/rainbow hue!)
+    col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
     alpha = clamp(alpha * uVisibility, 0.0, 0.99);
     gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+export const WARP_STREAK_VERTEX = /* glsl */ `
+  attribute float aSeed;
+  attribute float aAngle;
+  attribute float aRadius;
+  attribute float aEnd;       // 0 = head (nearer camera), 1 = stretched glowing tail
+
+  uniform float uTime;
+  uniform float uWarpSpeed;   // 1.0..4.5 hyperspace tunnel speed
+  uniform float uWarpAlpha;   // 0..1 visibility (active during gacha warp climb!)
+  uniform float uImpactFrame; // 0..1 freeze streaks tight during anime hit-stop
+
+  varying float vEnd;
+  varying float vSeed;
+  varying float vAlpha;
+
+  void main() {
+    float speed = max(0.2, uWarpSpeed * (1.0 - uImpactFrame * 0.85));
+    float cycle = fract(aSeed + uTime * (0.28 + fract(aSeed * 7.3) * 0.34) * speed);
+    float zHead = mix(-36.0, 6.2, cycle);
+    float streakLen = (1.6 + uWarpSpeed * 1.45) * (0.55 + fract(aSeed * 13.7) * 0.75);
+    float z = zHead - aEnd * streakLen;
+
+    // Slight spiral twist around the warp tunnel axis for exhilarating velocity feel
+    float twist = aAngle + z * 0.035 + uTime * 0.35;
+    float r = aRadius * (1.0 + (1.0 - cycle) * 0.25);
+    vec3 pos = vec3(cos(twist) * r, sin(twist) * r, z);
+
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    vEnd = aEnd;
+    vSeed = aSeed;
+    vAlpha = uWarpAlpha * smoothstep(0.0, 0.14, cycle) * (1.0 - smoothstep(0.86, 1.0, cycle));
+  }
+`;
+
+export const WARP_STREAK_FRAGMENT = /* glsl */ `
+  precision highp float;
+
+  uniform vec3  uColPrimary;
+  uniform vec3  uColAccent;
+  uniform float uPrismatic;
+  uniform float uTime;
+
+  varying float vEnd;
+  varying float vSeed;
+  varying float vAlpha;
+
+  vec3 rainbow(float t) {
+    return 0.56 + 0.44 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+  }
+
+  void main() {
+    if (vAlpha <= 0.005) discard;
+    float tailFade = pow(1.0 - vEnd, 1.65);
+    vec3 base = mix(uColPrimary, uColAccent, fract(vSeed * 5.3));
+    vec3 spec = rainbow(vSeed + uTime * 0.45);
+    vec3 col = mix(base, spec, uPrismatic * 0.75);
+    col = mix(col, vec3(1.0, 0.99, 0.96), (1.0 - vEnd) * 0.65);
+    gl_FragColor = vec4(col, tailFade * vAlpha * 0.92);
   }
 `;
 
@@ -318,15 +469,16 @@ export const PARTICLE_VERTEX = /* glsl */ `
   uniform float uActiveRatio;  // 0.25..1.0 active fraction of the 6,000 GPU particles
   uniform float uSyncPull;     // 1 while charging -> magnetic helical spiral inward
   uniform float uImplode;      // 0..1.6 escalating cumulative vortex swirl
-  uniform float uSingularity;  // 0..1 Tier 4/5 pinpoint snap-in right before rupture
+  uniform float uSingularity;  // 0..1 Tier 3/4/5 pinpoint snap-in on impact frame
   uniform float uExplode;      // 0..1 3D burst flying past camera
-  uniform float uBurstPower;   // 0.6..1.8 tier-scaled burst velocity & bokeh size
+  uniform float uBurstPower;   // 0.6..2.0 tier-scaled burst velocity & bokeh size
   uniform float uSettle;       // 0..1 calm floating ambient after reveal
   uniform int   uMode;         // 1=snow, 2=embers, 3=confetti
 
   varying float vAlpha;
   varying float vMix;
   varying float vBokeh;
+  varying float vSeed;
 
   void main() {
     float gateAlpha = smoothstep(aTierGate - 0.04, aTierGate + 0.04, uActiveRatio);
@@ -336,10 +488,11 @@ export const PARTICLE_VERTEX = /* glsl */ `
       vAlpha = 0.0;
       vMix = 0.0;
       vBokeh = 0.0;
+      vSeed = 0.0;
       return;
     }
 
-    float speedMult = 1.0 + uImplode * 1.65;
+    float speedMult = 1.0 + uImplode * 1.75;
     float angle = aSeed * 6.2831853 + uTime * (0.28 + aSeed * 0.44) * speedMult;
     float r = aRadius * (1.0 + aTierGate * 0.35);
 
@@ -370,26 +523,23 @@ export const PARTICLE_VERTEX = /* glsl */ `
       pos = mix(pos, spiralPos, uSyncPull * 0.85);
     }
 
-    // Cumulative multi-stage buildup vortex: tightens and whips faster each stage
     if (uImplode > 0.001) {
-      float imp = min(uImplode, 1.4);
-      float tight = mix(1.0, 0.24, clamp(imp * 0.68, 0.0, 0.92));
-      float twist = imp * (4.2 + aTierGate * 3.8);
+      float imp = min(uImplode, 1.5);
+      float tight = mix(1.0, 0.24, clamp(imp * 0.65, 0.0, 0.90));
+      float twist = imp * (4.4 + aTierGate * 3.8);
       float ca = cos(twist);
       float sa = sin(twist);
       pos.xy = (mat2(ca, -sa, sa, ca) * pos.xy) * tight;
       pos.z *= mix(1.0, 0.32, min(imp, 1.0));
     }
 
-    // Singularity snap-in: compress into a blinding nucleus right before Celestial detonation
     if (uSingularity > 0.001) {
-      pos *= mix(1.0, 0.07, uSingularity * uSingularity);
+      pos *= mix(1.0, 0.06, uSingularity * uSingularity);
     }
 
-    // Rupture explosion scaled dramatically by tier power
     if (uExplode > 0.001) {
       float easeOut = 1.0 - pow(1.0 - min(uExplode, 1.0), 3.0);
-      float speed = (2.8 + fract(aSeed * 17.3) * 6.8) * (0.72 + uBurstPower * 0.55);
+      float speed = (3.0 + fract(aSeed * 17.3) * 7.2) * (0.72 + uBurstPower * 0.55);
       vec3 burst = aBurstDir * (easeOut * speed);
       burst.y += (uMode == 2 ? 0.95 : (uMode == 1 ? -0.6 : -0.35)) * uExplode * uExplode;
       pos = mix(pos * 0.18, burst, smoothstep(0.0, 0.10, uExplode));
@@ -402,11 +552,12 @@ export const PARTICLE_VERTEX = /* glsl */ `
 
     float depth = max(0.55, -mvPos.z);
     float twinkle = 0.65 + 0.35 * sin(uTime * 3.8 + aSeed * 41.0);
-    float burstScale = 1.0 + uExplode * (0.65 + uBurstPower * 0.45) + min(uImplode, 1.4) * 0.38;
+    float burstScale = 1.0 + uExplode * (0.65 + uBurstPower * 0.45) + min(uImplode, 1.5) * 0.38;
     gl_PointSize = clamp((aSize * burstScale * uPixelRatio * 18.0) / depth, 1.5, 48.0);
 
     vBokeh = smoothstep(3.2, 1.15, depth);
     vMix = fract(aSeed * 7.13);
+    vSeed = aSeed;
 
     float fadeOut = 1.0 - smoothstep(0.62, 1.0, uExplode) * 0.72;
     float settleFade = mix(1.0, 0.30, uSettle);
@@ -420,10 +571,17 @@ export const PARTICLE_FRAGMENT = /* glsl */ `
   uniform vec3  uColPrimary;
   uniform vec3  uColAccent;
   uniform float uDark;
+  uniform float uPrismatic;
+  uniform float uTime;
 
   varying float vAlpha;
   varying float vMix;
   varying float vBokeh;
+  varying float vSeed;
+
+  vec3 rainbow(float t) {
+    return 0.56 + 0.44 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+  }
 
   void main() {
     if (vAlpha <= 0.001) discard;
@@ -436,7 +594,9 @@ export const PARTICLE_FRAGMENT = /* glsl */ `
     float shape = halo * 0.75 + core * 0.65;
 
     vec3 baseCol = mix(uColPrimary, uColAccent, vMix);
-    vec3 finalCol = mix(baseCol, vec3(1.0, 0.99, 0.95), core * (0.45 + 0.35 * uDark));
+    vec3 prism = rainbow(vSeed + uTime * 0.35);
+    baseCol = mix(baseCol, prism, uPrismatic * 0.72);
+    vec3 finalCol = mix(baseCol, vec3(1.0, 0.99, 0.96), core * (0.45 + 0.38 * uDark));
 
     float alpha = shape * vAlpha * mix(0.72, 0.96, uDark);
     if (alpha < 0.01) discard;

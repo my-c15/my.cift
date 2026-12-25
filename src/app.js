@@ -7,10 +7,10 @@ import {
   generateChartSvg,
   parseGiftParams,
   validateBitcoinAddress,
-} from './bitcoin.js?v=20261225d';
-import { CinemaAudio } from './cinema/audio.js?v=20261225d';
-import { CinemaEngine } from './cinema/engine.js?v=20261225d';
-import { resolveGiftTier } from './cinema/tiers.js?v=20261225d';
+} from './bitcoin.js?v=20261225e';
+import { CinemaAudio } from './cinema/audio.js?v=20261225e';
+import { CinemaEngine } from './cinema/engine.js?v=20261225e';
+import { resolveGiftTier } from './cinema/tiers.js?v=20261225e';
 import { renderQrSvg } from './qr.js';
 import {
   formatShortAddress,
@@ -37,8 +37,10 @@ const APPEARANCE_KEY = 'my.cift.appearance';
 const els = {
   cinemaCanvas: $('cinema-canvas'),
   ambientCanvas: $('ambient-canvas'),
+  cutsceneChrome: $('cutscene-chrome'),
+  btnCutsceneSkip: $('btn-cutscene-skip'),
   tierHud: $('tier-hud'),
-  tierPips: $('tier-pips'),
+  tierStars: $('tier-stars'),
   tierLabel: $('tier-label'),
   actionToast: $('action-toast'),
   lightVeil: $('light-veil'),
@@ -153,7 +155,7 @@ function ensureCinemaEngine() {
     return null;
   }
   const engine = new CinemaEngine(els.cinemaCanvas, {
-    modelUrl: './assets/models/vault_medallion.glb?v=20261225d',
+    modelUrl: './assets/models/vault_medallion.glb?v=20261225e',
   });
   if (!engine.supported) {
     document.documentElement.classList.add('no-webgl');
@@ -167,33 +169,34 @@ function ensureCinemaEngine() {
 }
 
 function updateTierHud(stage) {
-  if (!els.tierHud || !els.tierPips || !els.tierLabel) return;
-  els.tierHud.hidden = false;
-  els.tierHud.classList.remove('is-fading');
-  els.tierHud.dataset.tier = String(stage.level);
+  if (!els.cutsceneChrome || !els.tierStars || !els.tierLabel) return;
+  els.cutsceneChrome.hidden = false;
+  els.cutsceneChrome.dataset.tier = String(stage.level);
+  els.cutsceneChrome.style.setProperty('--rarity-color', stage.colorPrimary || '#ffd25a');
+  els.cutsceneChrome.style.setProperty('--rarity-accent', stage.colorAccent || '#fff2be');
+  requestAnimationFrame(() => els.cutsceneChrome.classList.add('is-active'));
+
   els.tierLabel.textContent = `TIER ${stage.roman} · ${stage.name.toUpperCase()}`;
-  const pips = els.tierPips.querySelectorAll('.tier-pip');
-  pips.forEach((pip, idx) => {
+  const stars = els.tierStars.querySelectorAll('.tier-star');
+  stars.forEach((star, idx) => {
     const num = idx + 1;
-    pip.classList.toggle('is-lit', num <= stage.level);
-    pip.classList.toggle('is-current', num === stage.level);
+    star.classList.toggle('is-lit', num <= stage.level);
+    star.classList.toggle('is-current', num === stage.level);
   });
 }
 
 function hideTierHud({ immediate = false } = {}) {
-  if (!els.tierHud) return;
+  if (!els.cutsceneChrome) return;
+  els.cutsceneChrome.classList.remove('is-active');
   if (immediate) {
-    els.tierHud.hidden = true;
-    els.tierHud.classList.remove('is-fading');
+    els.cutsceneChrome.hidden = true;
     return;
   }
-  els.tierHud.classList.add('is-fading');
   setTimeout(() => {
-    if (els.tierHud.classList.contains('is-fading')) {
-      els.tierHud.hidden = true;
-      els.tierHud.classList.remove('is-fading');
+    if (!els.cutsceneChrome.classList.contains('is-active')) {
+      els.cutsceneChrome.hidden = true;
     }
-  }, 300);
+  }, 400);
 }
 
 function updateSoundToggleUi() {
@@ -895,9 +898,8 @@ async function revealVault({ skipAnimation = false } = {}) {
     cinema.playOpenSequence({
       tier,
       onStageChange: (stage) => updateTierHud(stage),
-      onRupture: () => hideTierHud(),
       onRevealStart: () => {
-        hideTierHud({ immediate: true });
+        hideTierHud();
         showVaultNow();
       },
     });
@@ -1409,6 +1411,7 @@ function bindEvents() {
     showToast(state.audio.isMuted() ? 'Sound muted' : 'Cinematic sound enabled');
   });
   els.btnSkipIntro.addEventListener('click', () => revealVault({ skipAnimation: true }));
+  els.btnCutsceneSkip?.addEventListener('click', () => revealVault({ skipAnimation: true }));
   els.btnGiftPrint.addEventListener('click', triggerPrint);
   els.btnGiftSave.addEventListener('click', () => {
     if (!state.model?.address) return;

@@ -182,70 +182,129 @@ body::before {
   z-index: 38;
 }
 
-/* Minimal Cumulative Tier Cadence HUD (only visible during multi-stage climb) */
-.tier-hud {
+/* 2.39:1 Gacha Cutscene Letterbox Bars + Live Rarity Color-Shift HUD */
+.cutscene-chrome {
   position: fixed;
-  z-index: 42;
-  left: 50%;
-  bottom: clamp(40px, 8.5vh, 84px);
-  transform: translate(-50%, 0);
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px 11px;
-  border-radius: 999px;
-  background: var(--glass-strong);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--rim), var(--shadow-float);
+  inset: 0;
+  z-index: 44;
   pointer-events: none;
-  opacity: 1;
-  transition: opacity 0.28s var(--ease), transform 0.28s var(--ease);
+  --rarity-color: #52b4ff;
+  --rarity-accent: #d6f0ff;
 }
 
-.tier-hud.is-fading {
-  opacity: 0;
-  transform: translate(-50%, 10px) scale(0.96);
+.letterbox-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: clamp(54px, 8.8vh, 84px);
+  background: rgba(5, 7, 11, 0.94);
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(18px, 4vw, 44px);
+  transition: transform 0.38s var(--ease), opacity 0.34s var(--ease);
 }
 
-.tier-pips {
+.letterbox-top {
+  top: 0;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  transform: translateY(-105%);
+}
+
+.letterbox-bottom {
+  bottom: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  transform: translateY(105%);
+}
+
+.cutscene-chrome.is-active .letterbox-top,
+.cutscene-chrome.is-active .letterbox-bottom {
+  transform: translateY(0);
+}
+
+.letterbox-brand {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  color: rgba(245, 246, 244, 0.55);
+}
+
+.letterbox-brand sup {
+  font-size: 0.62em;
+  vertical-align: super;
+  line-height: 0;
+  margin-left: 1px;
+}
+
+.letterbox-skip {
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.88);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.letterbox-skip:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.tier-stars {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
-.tier-pip {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--line);
-  transition: transform 0.32s cubic-bezier(0.22, 1.4, 0.36, 1), background 0.28s ease, box-shadow 0.28s ease;
+.tier-star {
+  font-size: 15px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.16);
+  transform: scale(0.85);
+  transition: transform 0.34s cubic-bezier(0.22, 1.55, 0.36, 1), color 0.26s ease, text-shadow 0.26s ease;
 }
 
-.tier-pip.is-lit {
-  background: var(--gold-fill);
-  box-shadow: 0 0 10px rgba(var(--theme-beam-rgb), 0.7);
+.tier-star.is-lit {
+  color: var(--rarity-color);
+  transform: scale(1.06);
+  text-shadow: 0 0 12px var(--rarity-color), 0 0 22px var(--rarity-accent);
 }
 
-.tier-pip.is-current {
-  background: var(--gold-top);
-  transform: scale(1.45);
-  box-shadow: 0 0 14px 2px rgba(var(--theme-beam-rgb), 0.95);
+.tier-star.is-current {
+  color: #ffffff;
+  transform: scale(1.38);
+  text-shadow: 0 0 10px #ffffff, 0 0 22px var(--rarity-color), 0 0 36px var(--rarity-color);
 }
 
 .tier-label {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.26em;
+  letter-spacing: 0.34em;
   text-transform: uppercase;
-  color: var(--gold-ink);
+  color: var(--rarity-accent);
+  text-shadow: 0 0 18px var(--rarity-color);
   white-space: nowrap;
+  transition: color 0.28s ease, text-shadow 0.28s ease;
 }
 
-.tier-hud[data-tier="4"] .tier-label,
-.tier-hud[data-tier="5"] .tier-label {
-  color: var(--text);
+.cutscene-chrome[data-tier="5"] .tier-label {
+  background: linear-gradient(90deg, #7cf5ff, #ffe98a, #ff79eb, #7cf5ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 14px rgba(255, 130, 235, 0.85));
 }
 
 #ambient-canvas {

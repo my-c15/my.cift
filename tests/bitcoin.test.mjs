@@ -18,6 +18,8 @@ import {
   PARTICLE_VERTEX,
   VOLUMETRIC_FRAGMENT,
   VOLUMETRIC_VERTEX,
+  WARP_STREAK_FRAGMENT,
+  WARP_STREAK_VERTEX,
 } from '../src/cinema/shaders.js';
 import { resolveGiftTier, TIER_LEVELS } from '../src/cinema/tiers.js';
 import { renderQrSvg } from '../src/qr.js';
@@ -266,9 +268,14 @@ test('3D Blender medallion GLB, GLSL shaders, and Web Audio engine are intact an
   assert.match(VOLUMETRIC_FRAGMENT, /voronoiEdge/);
   assert.match(VOLUMETRIC_FRAGMENT, /uArmWave/);
   assert.match(VOLUMETRIC_FRAGMENT, /uStagePulse/);
-  assert.match(VOLUMETRIC_FRAGMENT, /uSingularity/);
+  assert.match(VOLUMETRIC_FRAGMENT, /astrolabePattern/);
+  assert.match(VOLUMETRIC_FRAGMENT, /uAnamorphic/);
+  assert.match(VOLUMETRIC_FRAGMENT, /uPillar/);
+  assert.match(VOLUMETRIC_FRAGMENT, /uImpactFrame/);
   assert.match(VOLUMETRIC_FRAGMENT, /uShock3/);
   assert.match(VOLUMETRIC_FRAGMENT, /uRupture/);
+  assert.match(WARP_STREAK_VERTEX, /uWarpSpeed/);
+  assert.match(WARP_STREAK_FRAGMENT, /uPrismatic/);
   assert.match(PARTICLE_VERTEX, /aTierGate/);
   assert.match(PARTICLE_VERTEX, /uCenterY/);
   assert.match(PARTICLE_FRAGMENT, /gl_FragColor/);
@@ -329,10 +336,13 @@ test('resolveGiftTier scales cumulatively across all 5 tiers from the latest inc
   assert.equal(t5.particleRatio, 1.0);
   assert.ok(t5.singularityBeat > t4.singularityBeat);
 
-  // Strictly escalating buildup duration, power, and particle density from Tier 1 to Tier 5
+  // Strictly escalating buildup duration, power, warp speed, and distinct rarity colors
+  const colors = new Set(TIER_LEVELS.map((t) => t.colorPrimary));
+  assert.equal(colors.size, 5);
   for (let i = 1; i < TIER_LEVELS.length; i++) {
     assert.ok(TIER_LEVELS[i].buildDuration > TIER_LEVELS[i - 1].buildDuration);
     assert.ok(TIER_LEVELS[i].power > TIER_LEVELS[i - 1].power);
+    assert.ok(TIER_LEVELS[i].warpSpeed > TIER_LEVELS[i - 1].warpSpeed);
     assert.ok(TIER_LEVELS[i].particleRatio > TIER_LEVELS[i - 1].particleRatio);
   }
 });
