@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en" data-year="2027">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>my.cift — Cinematic Bitcoin Gift &amp; 58mm Receipt</title>
+  <meta name="description" content="Cinematic Bitcoin gift reveal and 58mm thermal receipt printer." />
+  <meta name="theme-color" content="#060608" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+Thai:wght@400;600;700&family=Space+Grotesk:wght@500;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <style id="dynamic-print-page"></style>
+</head>
+
+<body>
+  <!-- Ambient Obsidian & Gold Particle Layer (screen only) -->
+  <canvas id="ambient-canvas" class="screen-only" aria-hidden="true"></canvas>
+  <div class="ambient-glow screen-only" aria-hidden="true"></div>
+
+  <!-- Gold Light Split Transition Veil -->
+  <div id="light-veil" class="light-veil screen-only" aria-hidden="true">
+    <div class="veil-curtain veil-left"></div>
+    <div class="veil-curtain veil-right"></div>
+    <div class="veil-beam"></div>
+    <div class="veil-flash"></div>
+  </div>
+
+  <!-- =========================================================
+       CREATOR / PRINT STUDIO VIEW (No address in URL)
+       ========================================================= -->
+  <main id="creator-view" class="view screen-only" hidden>
+    <header class="top-bar">
+      <div class="brand-lockup">
+        <span class="brand-mark">my.cift</span>
+        <span class="edition-pill" id="creator-edition-pill">NEW YEAR EDITION · MMXXVII</span>
+      </div>
+      <div class="top-actions">
+        <span class="status-chip">100% Client-Side · Public Address Only</span>
+      </div>
+    </header>
+
+    <section class="studio-hero">
+      <p class="eyebrow">BITCOIN GIFT STUDIO</p>
+      <h1 class="studio-title">Craft a Timeless Bitcoin Gift</h1>
+      <p class="studio-subtitle">
+        สร้างลิงก์เปิดของขวัญพร้อมแอนิเมชันประจำปี หรือกดพิมพ์ใบเสร็จ 58mm จากหน้าเว็บได้ทันที
+      </p>
+    </section>
+
+    <section class="studio-grid">
+      <!-- Left: Form -->
+      <div class="glass-card composer-card">
+        <form id="gift-form" novalidate>
+          <div class="field">
+            <label for="input-address">Bitcoin Address <span class="req">*</span></label>
+            <input
+              id="input-address"
+              name="address"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="bc1q... หรือ 1... หรือ 3..."
+              required
+            />
+            <p class="field-hint" id="address-hint">ใส่เฉพาะ Public Address เท่านั้น ห้ามใส่ Private Key หรือ Seed Phrase</p>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="input-name">ชื่อผู้รับ / Wallet Name</label>
+              <input
+                id="input-name"
+                name="name"
+                type="text"
+                maxlength="64"
+                placeholder="เช่น Satoshi's Vault"
+                value="My Wallet"
+              />
+            </div>
+
+            <div class="field field-year">
+              <label for="input-year">ปีของขวัญ</label>
+              <select id="input-year" name="year">
+                <option value="2027" selected>2027 · Obsidian Gold</option>
+                <option value="2026">2026 · Obsidian Platinum</option>
+                <option value="2028">2028 · Future Gold</option>
+                <option value="custom">กำหนดปีเอง...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" id="custom-year-field" hidden>
+            <label for="input-custom-year">ระบุปี (ค.ศ. 4 หลัก)</label>
+            <input id="input-custom-year" type="number" min="2009" max="2199" placeholder="2027" />
+          </div>
+
+          <div class="field">
+            <label for="input-message">ข้อความอวยพร (ไม่บังคับ)</label>
+            <input
+              id="input-message"
+              name="message"
+              type="text"
+              maxlength="140"
+              placeholder="เช่น Wishing you freedom &amp; compounding peace in 2027"
+            />
+          </div>
+
+          <div id="creator-status" class="status-banner" hidden></div>
+
+          <div class="action-grid">
+            <button type="submit" class="btn btn-secondary" id="btn-fetch-preview">
+              <span class="btn-label">ดึงข้อมูลสด &amp; พรีวิว</span>
+            </button>
+            <button type="button" class="btn btn-gold" id="btn-creator-print">
+              <span class="btn-label">Print 58mm Receipt</span>
+            </button>
+          </div>
+
+          <div class="action-grid action-grid-secondary">
+            <button type="button" class="btn btn-ghost" id="btn-preview-cinematic">
+              เปิดดู Cinematic Reveal
+            </button>
+            <button type="button" class="btn btn-ghost" id="btn-copy-link">
+              คัดลอกลิงก์ส่งให้ผู้รับ
+            </button>
+          </div>
+
+          <div class="share-box" id="share-box" hidden>
+            <label for="share-url-output">Shareable Gift Link</label>
+            <div class="share-row">
+              <input id="share-url-output" type="text" readonly />
+              <button type="button" class="btn-inline" id="btn-copy-link-inline">Copy</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Right: Live 58mm Receipt Paper Preview -->
+      <aside class="preview-column" aria-label="58mm Thermal Receipt Preview">
+        <div class="preview-header">
+          <span>58MM THERMAL PREVIEW</span>
+          <span class="preview-meta" id="preview-meta">QR → my.cift link</span>
+        </div>
+        <div class="paper-stage">
+          <div class="thermal-paper" id="screen-receipt-preview"></div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       CINEMATIC GIFT VIEW (Opened with #a=<address>)
+       ========================================================= -->
+  <main id="gift-view" class="view screen-only" hidden>
+    <header class="top-bar gift-top-bar">
+      <div class="brand-lockup">
+        <span class="brand-mark">my.cift</span>
+        <span class="edition-pill" id="gift-edition-pill">NEW YEAR EDITION · MMXXVII</span>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn-text" id="btn-skip-intro">Skip Intro</button>
+        <button type="button" class="btn-text" id="btn-goto-creator">Create Gift</button>
+      </div>
+    </header>
+
+    <!-- ACT I: THE OBSIDIAN SEAL -->
+    <section id="seal-stage" class="seal-stage">
+      <div class="seal-card">
+        <div class="seal-corner tl"></div>
+        <div class="seal-corner tr"></div>
+        <div class="seal-corner bl"></div>
+        <div class="seal-corner br"></div>
+
+        <p class="seal-kicker" id="seal-kicker">NEW YEAR EDITION · MMXXVII</p>
+        <div class="seal-year" id="seal-year">2027</div>
+        <div class="seal-rule"></div>
+
+        <p class="seal-presented">PRESENTED TO</p>
+        <h1 class="seal-recipient" id="seal-recipient">My Wallet</h1>
+        <p class="seal-message" id="seal-message" hidden></p>
+
+        <button type="button" class="medallion-btn" id="btn-unseal">
+          <span class="medallion-ring outer"></span>
+          <span class="medallion-ring inner"></span>
+          <span class="medallion-core">
+            <span class="medallion-btc">₿</span>
+            <span class="medallion-label" id="seal-cta-label">UNSEAL GIFT</span>
+          </span>
+        </button>
+
+        <p class="seal-sync" id="seal-sync-status">Syncing live on-chain vault...</p>
+      </div>
+    </section>
+
+    <!-- ACT III: THE REVEALED VAULT -->
+    <section id="vault-stage" class="vault-stage" hidden>
+      <div class="vault-header stagger" style="--i: 0">
+        <p class="vault-headline" id="vault-headline">HAPPY NEW YEAR</p>
+        <h1 class="vault-year-display" id="vault-year-display">2027</h1>
+        <p class="vault-tagline" id="vault-tagline">A TIMELESS STORE OF VALUE</p>
+        <div class="vault-recipient-badge" id="vault-recipient-badge">My Wallet</div>
+        <blockquote class="vault-message" id="vault-message" hidden></blockquote>
+      </div>
+
+      <div id="gift-error-banner" class="status-banner status-error" hidden></div>
+      <div id="gift-warning-banner" class="status-banner status-warn" hidden></div>
+
+      <!-- Balance Card -->
+      <article class="glass-card balance-card stagger" style="--i: 1">
+        <div class="card-kicker-row">
+          <span class="live-indicator"><span class="live-dot"></span> LIVE ON-CHAIN BALANCE</span>
+          <span class="spot-rate" id="vault-spot-rate"></span>
+        </div>
+        <div class="balance-hero">
+          <span class="btc-counter" id="vault-btc-amount">0.00000000</span>
+          <span class="btc-unit">BTC</span>
+        </div>
+        <div class="usd-hero" id="vault-usd-amount">≈ $0.00</div>
+      </article>
+
+      <!-- Chart Card -->
+      <article class="glass-card chart-card stagger" style="--i: 2">
+        <div class="card-kicker-row">
+          <span>PORTFOLIO VALUE</span>
+          <span>USD</span>
+        </div>
+        <div class="vault-chart-wrap" id="vault-chart-wrap"></div>
+      </article>
+
+      <!-- Activity Card -->
+      <article class="glass-card activity-card stagger" style="--i: 3">
+        <div class="card-kicker-row">
+          <span>RECENT ACTIVITY</span>
+          <span id="vault-tx-count"></span>
+        </div>
+        <ul class="vault-activity-list" id="vault-activity-list"></ul>
+      </article>
+
+      <!-- Address & Actions -->
+      <article class="glass-card actions-card stagger" style="--i: 4">
+        <div class="address-strip">
+          <span class="address-label">BITCOIN ADDRESS</span>
+          <code class="address-code" id="vault-address"></code>
+        </div>
+        <div class="vault-btn-row">
+          <button type="button" class="btn btn-gold" id="btn-gift-print">Print 58mm Receipt</button>
+          <a class="btn btn-secondary" id="btn-view-mempool" target="_blank" rel="noopener noreferrer">
+            View on Mempool ↗
+          </a>
+        </div>
+        <div class="vault-btn-row vault-btn-row-sub">
+          <button type="button" class="btn btn-ghost" id="btn-copy-address">Copy Address</button>
+          <button type="button" class="btn btn-ghost" id="btn-copy-gift-url">Copy Gift Link</button>
+          <button type="button" class="btn btn-ghost" id="btn-replay">Replay Reveal</button>
+        </div>
+      </article>
+
+      <footer class="vault-footer stagger" style="--i: 5">
+        <span class="vault-signature" id="vault-signature">GRAPH.MYC</span>
+      </footer>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       DEDICATED 58MM THERMAL PRINT SURFACE (@media print only)
+       ========================================================= -->
+  <section id="print-receipt" class="print-only" aria-hidden="true"></section>
+
+  <script src="./src/vendor/qrcode.js"></script>
+  <script type="module" src="./src/app.js"></script>
+</body>
+
+</html>
