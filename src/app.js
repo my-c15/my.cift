@@ -7,7 +7,9 @@ import {
   generateChartSvg,
   parseGiftParams,
   validateBitcoinAddress,
-} from './bitcoin.js?v=20261225b';
+} from './bitcoin.js?v=20261225c';
+import { CinemaAudio } from './cinema/audio.js?v=20261225c';
+import { CinemaEngine } from './cinema/engine.js?v=20261225c';
 import { renderQrSvg } from './qr.js';
 import {
   formatShortAddress,
@@ -32,6 +34,7 @@ const $ = (id) => document.getElementById(id);
 const APPEARANCE_KEY = 'my.cift.appearance';
 
 const els = {
+  cinemaCanvas: $('cinema-canvas'),
   ambientCanvas: $('ambient-canvas'),
   actionToast: $('action-toast'),
   lightVeil: $('light-veil'),
@@ -79,10 +82,12 @@ const els = {
 
   // Gift view
   giftView: $('gift-view'),
+  btnSoundToggle: $('btn-sound-toggle'),
   btnSkipIntro: $('btn-skip-intro'),
   btnGotoCreator: $('btn-goto-creator'),
   sealStage: $('seal-stage'),
   sealCard: $('seal-card'),
+  seal3dSlot: $('seal-3d-slot'),
   sealKicker: $('seal-kicker'),
   sealYear: $('seal-year'),
   sealRecipient: $('seal-recipient'),
@@ -132,7 +137,37 @@ const state = {
   toastTimer: null,
   appearance: 'light',
   loadSeq: 0,
+  cinema: null,
+  audio: new CinemaAudio(),
 };
+
+function ensureCinemaEngine() {
+  if (state.cinema) return state.cinema;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion) {
+    document.documentElement.classList.add('no-webgl');
+    return null;
+  }
+  const engine = new CinemaEngine(els.cinemaCanvas, {
+    modelUrl: './assets/models/vault_medallion.glb?v=20261225c',
+  });
+  if (!engine.supported) {
+    document.documentElement.classList.add('no-webgl');
+    return null;
+  }
+  engine.setAppearance(state.appearance);
+  engine.setTheme(state.theme.id, state.theme.year);
+  engine.bindSlotElement(els.seal3dSlot);
+  state.cinema = engine;
+  return engine;
+}
+
+function updateSoundToggleUi() {
+  if (!els.btnSoundToggle) return;
+  const muted = state.audio.isMuted();
+  els.btnSoundToggle.textContent = muted ? 'Muted' : 'Sound On';
+  els.btnSoundToggle.setAttribute('aria-pressed', String(!muted));
+}
 
 function getSavedAppearance() {
   try {
@@ -165,6 +200,9 @@ function applyAppearance(mode, { persist = true } = {}) {
     } catch {
       // Ignore private mode storage errors
     }
+  }
+  if (state.cinema) {
+    state.cinema.setAppearance(next);
   }
 }
 
@@ -778,9 +816,18 @@ function setSealPhase(phase, statusText) {
 
   els.btnUnseal.disabled = !isReady;
   els.btnUnseal.setAttribute('aria-busy', String(isSyncing));
-  els.sealCtaLabel.textContent = isSyncing ? 'SYNCING' : (isIgniting ? 'OPENING' : 'OPEN');
+  els.sealCtaLabel.textContent = isSyncing
+    ? 'Verifying on-chain…'
+    : (isIgniting ? 'Unlocking…' : 'Open Gift');
   if (statusText !== undefined) {
     els.sealSyncStatus.textContent = statusText;
+  }
+  if (state.cinema && state.mode === 'gift') {
+    if (isSyncing) state.cinema.setState('syncing');
+    else if (isReady) {
+      state.cinema.setState('armed');
+      state.audio.playArmChime();
+    }
   }
 }
 
@@ -791,35 +838,46 @@ async function revealVault({ skipAnimation = false } = {}) {
   els.btnSkipIntro.hidden = true;
 
   const reduceMotion = skipAnimation || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const veil = els.lightVeil;
+  const cinema = !reduceMotion ? ensureCinemaEngine() : state.cinema;
 
-  if (!reduceMotion) {
-    // Suspenseful compression & ignition flare before the veil parts
+  const showVaultNow = () => {
+    els.sealStage.hidden = true;
+    els.vaultStage.hidden = false;
+    els.vaultStage.classList.remove('revealed');
+    void els.vaultStage.offsetWidth;
+    els.vaultStage.classList.add('revealed');
+    if (state.model) {
+      animateBtcCounter(state.model.totalBalanceSats, reduceMotion ? 0 : 1950);
+    } else {
+      els.vaultBtcAmount.textContent = '…';
+    }
+  };
+
+  if (!reduceMotion && cinema && cinema.supported) {
     setSealPhase('igniting', 'Unlocking gift…');
+    state.audio.playOpenCinema(state.theme.id);
+    cinema.playOpenSequence({
+      onRevealStart: showVaultNow,
+    });
+    return;
+  }
+
+  // Fallback path (Skip clicked, reduced motion, or non-WebGL browser)
+  if (cinema) cinema.setState('settled');
+  const veil = els.lightVeil;
+  if (!reduceMotion) {
+    setSealPhase('igniting', 'Unlocking gift…');
+    state.audio.playOpenCinema(state.theme.id);
     if (state.particleBurstFn) state.particleBurstFn();
     await new Promise((r) => setTimeout(r, 340));
     veil.classList.add('active');
     requestAnimationFrame(() => veil.classList.add('ignite'));
     await new Promise((r) => setTimeout(r, 380));
   }
-
-  els.sealStage.hidden = true;
-  els.vaultStage.hidden = false;
-  els.vaultStage.classList.remove('revealed');
-  void els.vaultStage.offsetWidth;
-  els.vaultStage.classList.add('revealed');
-
+  showVaultNow();
   if (!reduceMotion) {
     veil.classList.add('open');
-    setTimeout(() => {
-      veil.classList.remove('active', 'ignite', 'open');
-    }, 1050);
-  }
-
-  if (state.model) {
-    animateBtcCounter(state.model.totalBalanceSats, reduceMotion ? 0 : 1950);
-  } else {
-    els.vaultBtcAmount.textContent = '…';
+    setTimeout(() => veil.classList.remove('active', 'ignite', 'open'), 1050);
   }
 }
 
@@ -839,6 +897,14 @@ async function openGiftMode(params) {
   els.sealStage.hidden = false;
   els.vaultStage.hidden = true;
   els.btnSkipIntro.hidden = false;
+
+  const cinema = ensureCinemaEngine();
+  if (cinema) {
+    cinema.setTheme(theme.id, theme.year);
+    cinema.setAppearance(state.appearance);
+    cinema.bindSlotElement(els.seal3dSlot);
+    cinema.resize();
+  }
 
   els.sealKicker.textContent = theme.editionLabel;
   els.sealYear.textContent = theme.cinematicYear;
@@ -874,7 +940,7 @@ async function openGiftMode(params) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const startedAt = performance.now();
   const minSuspenseMs = reduceMotion ? 0 : 1100;
-  setSealPhase('syncing', 'Verifying on-chain…');
+  setSealPhase('syncing', 'Connecting to Bitcoin network');
   setBanner(els.giftErrorBanner, '');
   setBanner(els.giftWarningBanner, '');
 
@@ -947,6 +1013,7 @@ async function openGiftMode(params) {
 
 function openCreatorMode(prefill = null) {
   state.mode = 'creator';
+  if (state.cinema) state.cinema.setState('hidden');
   document.title = 'my.cift';
   els.giftView.hidden = true;
   els.creatorView.hidden = false;
@@ -1053,6 +1120,11 @@ function initAmbientCanvas() {
   function frame(ts) {
     if (!document.hidden) {
       ctx.clearRect(0, 0, width, height);
+      // Let the WebGL2 3D GPU particle engine own the Gift viewport without redundant 2D dots
+      if (state.mode === 'gift' && state.cinema?.supported) {
+        requestAnimationFrame(frame);
+        return;
+      }
       const style = state.theme.particleStyle || 'gold-dust';
       const isDark = state.appearance === 'dark';
       const rgb = isDark
@@ -1283,6 +1355,14 @@ function bindEvents() {
   }
 
   els.btnUnseal.addEventListener('click', () => revealVault({ skipAnimation: false }));
+  els.seal3dSlot.addEventListener('click', () => {
+    if (state.sealReady) revealVault({ skipAnimation: false });
+  });
+  els.btnSoundToggle.addEventListener('click', () => {
+    state.audio.setMuted(!state.audio.isMuted());
+    updateSoundToggleUi();
+    showToast(state.audio.isMuted() ? 'Sound muted' : 'Cinematic sound enabled');
+  });
   els.btnSkipIntro.addEventListener('click', () => revealVault({ skipAnimation: true }));
   els.btnGiftPrint.addEventListener('click', triggerPrint);
   els.btnGiftSave.addEventListener('click', () => {
@@ -1321,7 +1401,7 @@ function bindEvents() {
     els.vaultStage.hidden = true;
     els.sealStage.hidden = false;
     els.btnSkipIntro.hidden = false;
-    setSealPhase('syncing', 'Verifying on-chain…');
+    setSealPhase('syncing', 'Connecting to Bitcoin network');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(() => {
       if (state.mode === 'gift' && !state.unsealed) {
@@ -1355,6 +1435,7 @@ function bindEvents() {
 }
 
 applyAppearance(getSavedAppearance(), { persist: false });
+updateSoundToggleUi();
 initAmbientCanvas();
 bindEvents();
 routeFromLocation();

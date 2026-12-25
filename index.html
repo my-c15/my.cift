@@ -15,11 +15,19 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Space+Grotesk:wght@700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261225b" />
+  <link rel="stylesheet" href="./styles.css?v=20261225c" />
   <style id="dynamic-print-page"></style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./src/vendor/three/three.module.min.js"
+      }
+    }
+  </script>
 </head>
 
 <body>
+  <canvas id="cinema-canvas" class="cinema-canvas screen-only" aria-hidden="true" hidden></canvas>
   <canvas id="ambient-canvas" class="screen-only" aria-hidden="true"></canvas>
   <div id="action-toast" class="action-toast screen-only" role="status" aria-live="polite" hidden></div>
 
@@ -186,6 +194,7 @@
         <span class="brand-mark">my.cift<sup>15</sup></span>
       </div>
       <div class="top-actions">
+        <button type="button" class="btn-text" id="btn-sound-toggle" aria-label="Toggle sound">Sound On</button>
         <button type="button" class="btn-text" id="btn-skip-intro">Skip</button>
         <button type="button" class="btn-text" id="btn-goto-creator">Studio</button>
         <div class="mode-switch" role="group" aria-label="Appearance">
@@ -195,30 +204,29 @@
       </div>
     </header>
 
-    <!-- ACT I: MINIMAL SEAL -->
+    <!-- ACT I: 3D SCULPTED SEAL STAGE (Blender 3D Medallion + GLSL Shaders) -->
     <section id="seal-stage" class="seal-stage">
-      <div class="seal-card is-syncing" id="seal-card">
-        <div class="seal-sheen" aria-hidden="true"></div>
-        <p class="seal-kicker" id="seal-kicker">NEW YEAR · 2027</p>
+      <div class="seal-hero is-syncing" id="seal-card">
+        <p class="seal-kicker" id="seal-kicker">NEW YEAR EDITION · MMXXVII</p>
         <div class="seal-year" id="seal-year">2027</div>
         <h1 class="seal-recipient" id="seal-recipient">My Wallet</h1>
         <p class="seal-message" id="seal-message" hidden></p>
 
-        <button type="button" class="medallion-btn is-syncing" id="btn-unseal" disabled aria-busy="true">
-          <svg class="medallion-progress" viewBox="0 0 144 144" aria-hidden="true">
-            <circle class="prog-track" cx="72" cy="72" r="66" />
-            <circle class="prog-arc" cx="72" cy="72" r="66" />
-          </svg>
-          <span class="medallion-pulse-wave" aria-hidden="true"></span>
-          <span class="medallion-ring inner" aria-hidden="true"></span>
-          <span class="medallion-core">
-            <span class="medallion-glint" aria-hidden="true"></span>
+        <!-- Open spatial stage where the Blender 3D Medallion floats interactively -->
+        <div class="seal-3d-slot" id="seal-3d-slot" role="button" tabindex="-1" aria-label="3D Bitcoin Vault Medallion">
+          <!-- Crisp CSS fallback shown only if WebGL is unavailable or reduced-motion is set -->
+          <div class="medallion-fallback" aria-hidden="true">
             <span class="medallion-btc" id="seal-symbol">₿</span>
-            <span class="medallion-label" id="seal-cta-label">SYNCING</span>
-          </span>
-        </button>
+          </div>
+        </div>
 
-        <p class="seal-sync" id="seal-sync-status">Verifying on-chain…</p>
+        <div class="seal-cta-wrap">
+          <button type="button" class="btn seal-open-btn is-syncing" id="btn-unseal" disabled aria-busy="true">
+            <span class="seal-charge-bar" aria-hidden="true"></span>
+            <span class="seal-open-label" id="seal-cta-label">Verifying on-chain…</span>
+          </button>
+          <p class="seal-sync" id="seal-sync-status">Connecting to Bitcoin network</p>
+        </div>
       </div>
     </section>
 
@@ -319,7 +327,7 @@
   <section id="print-receipt" class="print-only" aria-hidden="true"></section>
 
   <script src="./src/vendor/qrcode.js"></script>
-  <script type="module" src="./src/app.js?v=20261225b"></script>
+  <script type="module" src="./src/app.js?v=20261225c"></script>
 </body>
 
 </html>

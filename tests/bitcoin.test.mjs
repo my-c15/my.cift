@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 
@@ -11,6 +12,13 @@ import {
   parseGiftParams,
   validateBitcoinAddress,
 } from '../src/bitcoin.js';
+import { CinemaAudio } from '../src/cinema/audio.js';
+import {
+  PARTICLE_FRAGMENT,
+  PARTICLE_VERTEX,
+  VOLUMETRIC_FRAGMENT,
+  VOLUMETRIC_VERTEX,
+} from '../src/cinema/shaders.js';
 import { renderQrSvg } from '../src/qr.js';
 import {
   formatShortAddress,
@@ -242,4 +250,29 @@ test('per-device wallet storage saves, upserts, removes, rejects private keys, a
   };
   const fail = saveWalletToDevice({ address: '3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5', name: 'X' }, brokenStorage);
   assert.equal(fail.ok, false);
+});
+
+test('3D Blender medallion GLB, GLSL shaders, and Web Audio engine are intact and safe headless', () => {
+  const glbPath = new URL('../assets/models/vault_medallion.glb', import.meta.url);
+  const buf = fs.readFileSync(glbPath);
+  assert.equal(buf.subarray(0, 4).toString('ascii'), 'glTF');
+  const ascii = buf.toString('latin1');
+  assert.ok(ascii.includes('CoinCore'));
+  assert.ok(ascii.includes('BtcEmblem'));
+  assert.ok(ascii.includes('VaultShard_7'));
+
+  assert.match(VOLUMETRIC_VERTEX, /gl_Position/);
+  assert.match(VOLUMETRIC_FRAGMENT, /voronoiEdge/);
+  assert.match(VOLUMETRIC_FRAGMENT, /uArmWave/);
+  assert.match(VOLUMETRIC_FRAGMENT, /uRupture/);
+  assert.match(PARTICLE_VERTEX, /uCenterY/);
+  assert.match(PARTICLE_FRAGMENT, /gl_FragColor/);
+
+  const audio = new CinemaAudio();
+  assert.equal(audio.isMuted(), false);
+  audio.setMuted(true);
+  assert.equal(audio.isMuted(), true);
+  // Safe no-op without browser AudioContext
+  audio.playArmChime();
+  audio.playOpenCinema('newyear');
 });
