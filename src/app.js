@@ -9,7 +9,16 @@ import {
   validateBitcoinAddress,
 } from './bitcoin.js';
 import { renderQrSvg } from './qr.js';
-import { applyThemeToDocument, DEFAULT_YEAR, getYearTheme, normalizeYear } from './themes.js';
+import {
+  applyThemeToDocument,
+  DEFAULT_THEME_ID,
+  DEFAULT_YEAR,
+  listThemesForYear,
+  normalizeThemeId,
+  normalizeYear,
+  renderPrintOrnamentSvg,
+  resolveTheme,
+} from './themes/index.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -29,6 +38,8 @@ const els = {
   inputYear: $('input-year'),
   customYearField: $('custom-year-field'),
   inputCustomYear: $('input-custom-year'),
+  themePicker: $('theme-picker'),
+  activeEditionTag: $('active-edition-tag'),
   inputMessage: $('input-message'),
   creatorStatus: $('creator-status'),
   btnFetchPreview: $('btn-fetch-preview'),
@@ -38,6 +49,7 @@ const els = {
   shareBox: $('share-box'),
   shareUrlOutput: $('share-url-output'),
   btnCopyLinkInline: $('btn-copy-link-inline'),
+  previewMeta: $('preview-meta'),
   screenReceiptPreview: $('screen-receipt-preview'),
 
   // Gift view
@@ -48,8 +60,10 @@ const els = {
   sealStage: $('seal-stage'),
   sealKicker: $('seal-kicker'),
   sealYear: $('seal-year'),
+  sealEditionSub: $('seal-edition-sub'),
   sealRecipient: $('seal-recipient'),
   sealMessage: $('seal-message'),
+  sealSymbol: $('seal-symbol'),
   sealCtaLabel: $('seal-cta-label'),
   sealSyncStatus: $('seal-sync-status'),
   btnUnseal: $('btn-unseal'),
@@ -79,10 +93,11 @@ const els = {
 
 const state = {
   mode: 'creator',
-  theme: getYearTheme(DEFAULT_YEAR),
+  selectedThemeId: DEFAULT_THEME_ID,
+  theme: resolveTheme(DEFAULT_THEME_ID, DEFAULT_YEAR),
   model: null,
   giftUrl: '',
-  fetchCache: new Map(), // address -> snapshot promise/result
+  fetchCache: new Map(),
   unsealed: false,
   particleBurstFn: null,
 };
@@ -114,6 +129,7 @@ function getCreatorFormValues() {
     address: addrCheck.address,
     name: els.inputName.value.trim().slice(0, 64) || 'My Wallet',
     year: getSelectedCreatorYear(),
+    themeId: normalizeThemeId(state.selectedThemeId),
     message: els.inputMessage.value.trim().slice(0, 140),
   };
 }
@@ -154,10 +170,64 @@ async function copyText(text, buttonEl, doneLabel = 'Copied!') {
 }
 
 /* =========================================================
+   THEME PICKER (Updates dynamically with Year: 2026 vs 2027)
+   ========================================================= */
+function renderThemePicker(year) {
+  const editions = listThemesForYear(year);
+  els.themePicker.innerHTML = '';
+
+  for (const ed of editions) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'theme-card';
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', String(ed.id === state.selectedThemeId));
+    btn.dataset.themeId = ed.id;
+
+    const top = document.createElement('div');
+    top.className = 'theme-card-top';
+
+    const sym = document.createElement('span');
+    sym.className = 'theme-card-symbol';
+    sym.textContent = ed.sealSymbol;
+
+    const swatches = document.createElement('span');
+    swatches.className = 'theme-swatches';
+    for (const hex of ed.palette.swatch || [ed.palette.accentBright, ed.palette.accent, ed.palette.bg]) {
+      const dot = document.createElement('span');
+      dot.className = 'theme-swatch-dot';
+      dot.style.backgroundColor = hex;
+      swatches.appendChild(dot);
+    }
+
+    top.append(sym, swatches);
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'theme-card-name';
+    nameEl.textContent = ed.themeName;
+
+    const subEl = document.createElement('span');
+    subEl.className = 'theme-card-edition';
+    subEl.textContent = ed.editionName;
+
+    btn.append(top, nameEl, subEl);
+    btn.addEventListener('click', () => {
+      state.selectedThemeId = ed.id;
+      renderThemePicker(getSelectedCreatorYear());
+      renderCreatorPlaceholder();
+    });
+
+    els.themePicker.appendChild(btn);
+  }
+}
+
+/* =========================================================
    RECEIPT RENDERING (58MM THERMAL PREVIEW + PRINT SURFACE)
    ========================================================= */
 function buildReceiptHtml(model, theme, giftUrl) {
   const headingHtml = theme.printHeadingLines.map(escapeHtml).join('<br>');
+  const topOrnament = renderPrintOrnamentSvg(theme.printOrnament, 'top');
+  const bottomOrnament = renderPrintOrnamentSvg(theme.printOrnament, 'bottom');
   const chartSvg = generateChartSvg(model.chartPoints, { variant: 'print' });
   const qrTarget = giftUrl || `https://mempool.space/address/${encodeURIComponent(model.address)}`;
   const qrSvg = model.address ? renderQrSvg(qrTarget, { margin: 3 }) : '';
@@ -180,8 +250,11 @@ function buildReceiptHtml(model, theme, giftUrl) {
     : '';
 
   return `
-    <div class="receipt-doc">
+    <div class="receipt-doc" data-ornament="${escapeHtml(theme.printOrnament)}">
+      ${topOrnament}
+
       <div class="receipt-header">
+        <div class="receipt-edition-line">${escapeHtml(theme.editionLabel)}</div>
         <h1>${headingHtml}</h1>
       </div>
 
@@ -220,6 +293,8 @@ function buildReceiptHtml(model, theme, giftUrl) {
         <div class="receipt-wallet-addr">${escapeHtml(model.address || 'Enter a Bitcoin address')}</div>
         <div class="receipt-signature">${escapeHtml(theme.signature)}</div>
       </div>
+
+      ${bottomOrnament}
     </div>
   `;
 }
@@ -232,10 +307,6 @@ function updateReceiptSurfaces(model, theme, giftUrl) {
   els.screenReceiptPreview.innerHTML = html;
 }
 
-/**
- * Measures the exact printed height of the 58mm receipt and updates @page height
- * so thermal printers & Save-to-PDF produce one seamless single-page strip.
- */
 function syncPrintPageSize() {
   const probe = document.createElement('div');
   probe.style.position = 'fixed';
@@ -283,15 +354,18 @@ async function loadSnapshot(address, { force = false } = {}) {
    CREATOR MODE
    ========================================================= */
 function renderCreatorPlaceholder() {
-  const { addrCheck, name, year, message } = getCreatorFormValues();
-  const theme = getYearTheme(year);
+  const { addrCheck, name, year, themeId, message } = getCreatorFormValues();
+  const theme = resolveTheme(themeId, year);
   state.theme = theme;
   applyThemeToDocument(theme);
+
   els.creatorEditionPill.textContent = theme.editionLabel;
+  els.activeEditionTag.textContent = `${theme.year} · ${theme.editionName}`;
+  els.previewMeta.textContent = `${theme.shortLabel} ${theme.year}`;
 
   const sampleAddress = addrCheck.valid ? addrCheck.address : '';
   const giftUrl = sampleAddress
-    ? buildGiftUrl(getBaseUrl(), { address: sampleAddress, name, year, message })
+    ? buildGiftUrl(getBaseUrl(), { address: sampleAddress, name, year, theme: theme.id, message })
     : '';
 
   if (giftUrl) {
@@ -302,7 +376,6 @@ function renderCreatorPlaceholder() {
     els.shareUrlOutput.value = '';
   }
 
-  // Keep already-fetched model if address matches, just refresh name/year/message/QR.
   if (state.model && sampleAddress && state.model.address === sampleAddress) {
     const updated = { ...state.model, name, year, message };
     updateReceiptSurfaces(updated, theme, giftUrl);
@@ -325,7 +398,7 @@ function renderCreatorPlaceholder() {
 }
 
 async function fetchAndRenderCreator({ force = false } = {}) {
-  const { addrCheck, address, name, year, message } = getCreatorFormValues();
+  const { addrCheck, address, name, year, themeId, message } = getCreatorFormValues();
   if (!addrCheck.valid) {
     els.addressHint.textContent = addrCheck.error;
     els.addressHint.classList.add('error');
@@ -337,7 +410,7 @@ async function fetchAndRenderCreator({ force = false } = {}) {
   els.addressHint.textContent = 'ใส่เฉพาะ Public Address เท่านั้น ห้ามใส่ Private Key หรือ Seed Phrase';
   els.addressHint.classList.remove('error');
 
-  const theme = getYearTheme(year);
+  const theme = resolveTheme(themeId, year);
   state.theme = theme;
   applyThemeToDocument(theme);
 
@@ -347,7 +420,7 @@ async function fetchAndRenderCreator({ force = false } = {}) {
 
   try {
     const snap = await loadSnapshot(address, { force });
-    const giftUrl = buildGiftUrl(getBaseUrl(), { address, name, year, message });
+    const giftUrl = buildGiftUrl(getBaseUrl(), { address, name, year, theme: theme.id, message });
     const model = buildReceiptModel({
       address,
       name,
@@ -515,10 +588,11 @@ async function openGiftMode(params) {
   state.unsealed = false;
   state.model = null;
 
-  const theme = getYearTheme(params.year);
+  const theme = resolveTheme(params.theme, params.year);
+  state.selectedThemeId = theme.id;
   state.theme = theme;
   applyThemeToDocument(theme);
-  document.title = `${params.name} · ${theme.year} Bitcoin Gift — my.cift`;
+  document.title = `${params.name} · ${theme.themeName} ${theme.year} — my.cift`;
 
   els.creatorView.hidden = true;
   els.giftView.hidden = false;
@@ -529,7 +603,9 @@ async function openGiftMode(params) {
   els.giftEditionPill.textContent = theme.editionLabel;
   els.sealKicker.textContent = theme.editionLabel;
   els.sealYear.textContent = theme.cinematicYear;
+  els.sealEditionSub.textContent = theme.editionName;
   els.sealRecipient.textContent = params.name;
+  els.sealSymbol.textContent = theme.sealSymbol;
   els.sealCtaLabel.textContent = theme.sealLabel;
 
   if (params.message) {
@@ -553,6 +629,7 @@ async function openGiftMode(params) {
     address: addrCheck.address,
     name: params.name,
     year: theme.year,
+    theme: theme.id,
     message: params.message,
   });
 
@@ -603,20 +680,24 @@ function openCreatorMode(prefill = null) {
   els.giftView.hidden = true;
   els.creatorView.hidden = false;
 
-  if (prefill?.address) {
-    els.inputAddress.value = prefill.address;
-    els.inputName.value = prefill.name || 'My Wallet';
-    els.inputMessage.value = prefill.message || '';
-    const yr = normalizeYear(prefill.year);
-    if (['2027', '2026', '2028'].includes(yr)) {
-      els.inputYear.value = yr;
-      els.customYearField.hidden = true;
-    } else {
-      els.inputYear.value = 'custom';
-      els.customYearField.hidden = false;
-      els.inputCustomYear.value = yr;
+  if (prefill) {
+    if (prefill.address) els.inputAddress.value = prefill.address;
+    if (prefill.name) els.inputName.value = prefill.name;
+    if (prefill.message !== undefined) els.inputMessage.value = prefill.message;
+    if (prefill.themeId) state.selectedThemeId = normalizeThemeId(prefill.themeId);
+    if (prefill.year) {
+      const yr = normalizeYear(prefill.year);
+      if (['2027', '2026', '2028'].includes(yr)) {
+        els.inputYear.value = yr;
+        els.customYearField.hidden = true;
+      } else {
+        els.inputYear.value = 'custom';
+        els.customYearField.hidden = false;
+        els.inputCustomYear.value = yr;
+      }
     }
   }
+  renderThemePicker(getSelectedCreatorYear());
   renderCreatorPlaceholder();
 }
 
@@ -630,7 +711,7 @@ function routeFromLocation() {
 }
 
 /* =========================================================
-   AMBIENT GOLD DUST CANVAS
+   MULTI-STYLE AMBIENT CANVAS (gold-dust, snow, embers, confetti, stars)
    ========================================================= */
 function initAmbientCanvas() {
   const canvas = els.ambientCanvas;
@@ -657,32 +738,41 @@ function initAmbientCanvas() {
   resize();
   window.addEventListener('resize', resize);
 
-  const count = Math.min(64, Math.max(28, Math.floor(width / 22)));
+  const count = Math.min(72, Math.max(36, Math.floor(width / 20)));
   for (let i = 0; i < count; i++) {
     motes.push({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 0.7 + Math.random() * 1.9,
-      vy: -(0.14 + Math.random() * 0.34),
-      vx: (Math.random() - 0.5) * 0.22,
-      alpha: 0.14 + Math.random() * 0.42,
+      r: 0.9 + Math.random() * 2.1,
+      speed: 0.25 + Math.random() * 0.55,
+      drift: (Math.random() - 0.5) * 0.35,
+      alpha: 0.18 + Math.random() * 0.48,
       phase: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.06,
+      angle: Math.random() * Math.PI * 2,
+      toneIdx: i % 3,
     });
   }
 
   state.particleBurstFn = () => {
     const cx = width / 2;
     const cy = height / 2;
-    for (let i = 0; i < 42; i++) {
-      const angle = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.25;
-      const speed = 2.2 + Math.random() * 5.6;
+    const style = state.theme.particleStyle;
+    const burstCount = style === 'confetti' ? 68 : 48;
+    for (let i = 0; i < burstCount; i++) {
+      const angle = (Math.PI * 2 * i) / burstCount + (Math.random() - 0.5) * 0.3;
+      const speed = 2.4 + Math.random() * 6.4;
       sparks.push({
         x: cx,
         y: cy,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        r: 1.2 + Math.random() * 2.4,
+        vy: Math.sin(angle) * speed - (style === 'confetti' ? 2.2 : 0),
+        r: 1.4 + Math.random() * 2.8,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.22,
         life: 1,
+        isRibbon: style === 'confetti',
+        toneIdx: i % 3,
       });
     }
   };
@@ -690,23 +780,62 @@ function initAmbientCanvas() {
   function frame(ts) {
     if (!document.hidden) {
       ctx.clearRect(0, 0, width, height);
+      const style = state.theme.particleStyle || 'gold-dust';
       const rgb = state.theme.palette.particleRgb || '242, 206, 114';
+      const swatch = state.theme.palette.swatch || ['#fae39c', '#d8b454', '#ffffff'];
 
       for (const m of motes) {
-        m.x += m.vx + Math.sin(ts * 0.0005 + m.phase) * 0.12;
-        m.y += m.vy;
-        if (m.y < -12) {
-          m.y = height + 12;
-          m.x = Math.random() * width;
+        if (style === 'snow') {
+          m.y += m.speed * 0.9;
+          m.x += Math.sin(ts * 0.001 + m.phase) * 0.45;
+        } else if (style === 'confetti') {
+          m.y += m.speed * 0.75;
+          m.x += Math.sin(ts * 0.0015 + m.phase) * 0.5;
+          m.angle += m.spin;
+        } else if (style === 'stars') {
+          m.y -= m.speed * 0.12;
+          m.x += m.drift * 0.15;
+        } else if (style === 'embers') {
+          m.y -= m.speed * 1.15;
+          m.x += Math.sin(ts * 0.002 + m.phase) * 0.5;
+        } else {
+          m.y -= m.speed * 0.52;
+          m.x += m.drift + Math.sin(ts * 0.0006 + m.phase) * 0.16;
         }
-        if (m.x < -12) m.x = width + 12;
-        if (m.x > width + 12) m.x = -12;
 
-        const twinkle = 0.65 + 0.35 * Math.sin(ts * 0.0018 + m.phase);
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${(m.alpha * twinkle).toFixed(3)})`;
-        ctx.fill();
+        if (m.y < -14) { m.y = height + 14; m.x = Math.random() * width; }
+        if (m.y > height + 14) { m.y = -14; m.x = Math.random() * width; }
+        if (m.x < -14) m.x = width + 14;
+        if (m.x > width + 14) m.x = -14;
+
+        const twinkle = 0.6 + 0.4 * Math.sin(ts * 0.002 + m.phase);
+        const alpha = m.alpha * twinkle;
+
+        if (style === 'confetti') {
+          ctx.save();
+          ctx.translate(m.x, m.y);
+          ctx.rotate(m.angle);
+          ctx.globalAlpha = alpha * 0.85;
+          ctx.fillStyle = swatch[m.toneIdx % 2];
+          ctx.fillRect(-m.r * 1.4, -m.r * 0.65, m.r * 2.8, m.r * 1.3);
+          ctx.restore();
+        } else if (style === 'stars' && m.r > 2.2) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(m.x - m.r * 2, m.y);
+          ctx.lineTo(m.x + m.r * 2, m.y);
+          ctx.moveTo(m.x, m.y - m.r * 2);
+          ctx.lineTo(m.x, m.y + m.r * 2);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+          ctx.fill();
+        }
       }
 
       for (let i = sparks.length - 1; i >= 0; i--) {
@@ -714,16 +843,27 @@ function initAmbientCanvas() {
         s.x += s.vx;
         s.y += s.vy;
         s.vx *= 0.96;
-        s.vy *= 0.96;
-        s.life -= 0.018;
+        s.vy = s.vy * 0.96 + (s.isRibbon ? 0.09 : 0);
+        s.angle += s.spin;
+        s.life -= 0.017;
         if (s.life <= 0) {
           sparks.splice(i, 1);
           continue;
         }
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${(s.life * 0.9).toFixed(3)})`;
-        ctx.fill();
+        if (s.isRibbon) {
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.rotate(s.angle);
+          ctx.globalAlpha = s.life * 0.95;
+          ctx.fillStyle = swatch[s.toneIdx % 2];
+          ctx.fillRect(-s.r * 1.6, -s.r * 0.7, s.r * 3.2, s.r * 1.4);
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${rgb}, ${(s.life * 0.92).toFixed(3)})`;
+          ctx.fill();
+        }
       }
     }
     requestAnimationFrame(frame);
@@ -736,12 +876,18 @@ function initAmbientCanvas() {
    EVENT WIRING
    ========================================================= */
 function bindEvents() {
-  for (const input of [els.inputAddress, els.inputName, els.inputMessage, els.inputCustomYear]) {
+  for (const input of [els.inputAddress, els.inputName, els.inputMessage]) {
     input.addEventListener('input', renderCreatorPlaceholder);
   }
 
+  els.inputCustomYear.addEventListener('input', () => {
+    renderThemePicker(getSelectedCreatorYear());
+    renderCreatorPlaceholder();
+  });
+
   els.inputYear.addEventListener('change', () => {
     els.customYearField.hidden = els.inputYear.value !== 'custom';
+    renderThemePicker(getSelectedCreatorYear());
     renderCreatorPlaceholder();
   });
 
@@ -764,24 +910,24 @@ function bindEvents() {
   });
 
   els.btnPreviewCinematic.addEventListener('click', () => {
-    const { addrCheck, address, name, year, message } = getCreatorFormValues();
+    const { addrCheck, address, name, year, themeId, message } = getCreatorFormValues();
     if (!addrCheck.valid) {
       setBanner(els.creatorStatus, addrCheck.error, 'status-error');
       els.inputAddress.focus();
       return;
     }
-    const url = buildGiftUrl(getBaseUrl(), { address, name, year, message });
+    const url = buildGiftUrl(getBaseUrl(), { address, name, year, theme: themeId, message });
     window.location.hash = url.split('#')[1];
   });
 
   const handleCopyCreatorLink = () => {
-    const { addrCheck, address, name, year, message } = getCreatorFormValues();
+    const { addrCheck, address, name, year, themeId, message } = getCreatorFormValues();
     if (!addrCheck.valid) {
       setBanner(els.creatorStatus, addrCheck.error, 'status-error');
       els.inputAddress.focus();
       return;
     }
-    const url = buildGiftUrl(getBaseUrl(), { address, name, year, message });
+    const url = buildGiftUrl(getBaseUrl(), { address, name, year, theme: themeId, message });
     els.shareBox.hidden = false;
     els.shareUrlOutput.value = url;
     copyText(url, els.btnCopyLink, 'คัดลอกลิงก์แล้ว!');
@@ -792,7 +938,6 @@ function bindEvents() {
     copyText(els.shareUrlOutput.value, els.btnCopyLinkInline, 'Copied');
   });
 
-  // Gift view actions
   els.btnUnseal.addEventListener('click', () => revealVault({ skipAnimation: false }));
   els.btnSkipIntro.addEventListener('click', () => revealVault({ skipAnimation: true }));
   els.btnGiftPrint.addEventListener('click', triggerPrint);
@@ -814,9 +959,10 @@ function bindEvents() {
           address: state.model.address,
           name: state.model.name,
           year: state.model.year,
+          themeId: state.theme.id,
           message: state.model.message,
         }
-      : null;
+      : { themeId: state.theme.id, year: state.theme.year };
     history.pushState(null, '', getBaseUrl());
     openCreatorMode(prefill);
   });

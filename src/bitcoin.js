@@ -1,4 +1,4 @@
-import { DEFAULT_YEAR, normalizeYear } from './themes.js';
+import { DEFAULT_THEME_ID, DEFAULT_YEAR, normalizeThemeId, normalizeYear } from './themes/index.js';
 
 const SATS_PER_BTC = 100_000_000;
 const DAY_SEC = 86_400;
@@ -66,6 +66,7 @@ export function parseGiftParams(hash = '', search = '') {
   const address = pick('a', 'address').trim();
   const name = pick('n', 'name').trim().slice(0, 64) || 'My Wallet';
   const year = normalizeYear(pick('y', 'year') || DEFAULT_YEAR);
+  const theme = normalizeThemeId(pick('t', 'theme') || DEFAULT_THEME_ID);
   const message = pick('m', 'msg', 'message').trim().slice(0, 140);
 
   return {
@@ -73,17 +74,19 @@ export function parseGiftParams(hash = '', search = '') {
     address,
     name,
     year,
+    theme,
     message,
   };
 }
 
-export function buildGiftUrl(baseUrl, { address, name, year, message }) {
+export function buildGiftUrl(baseUrl, { address, name, year, theme = DEFAULT_THEME_ID, message }) {
   const cleanBase = String(baseUrl || '').split('#')[0].split('?')[0];
   const params = new URLSearchParams();
   params.set('a', String(address || '').trim());
   const cleanName = String(name || '').trim().slice(0, 64);
   if (cleanName) params.set('n', cleanName);
   params.set('y', normalizeYear(year));
+  params.set('t', normalizeThemeId(theme));
   const cleanMsg = String(message || '').trim().slice(0, 140);
   if (cleanMsg) params.set('m', cleanMsg);
   return `${cleanBase}#${params.toString()}`;
@@ -313,8 +316,8 @@ export function generateChartSvg(chartPoints, { variant = 'screen' } = {}) {
       );
     } else {
       gridParts.push(
-        `<line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}" stroke="rgba(216,180,84,0.16)" stroke-width="1" stroke-dasharray="4,5"/>`,
-        `<text x="${padLeft + 2}" y="${(y - 5).toFixed(1)}" font-family="JetBrains Mono, monospace" font-weight="600" font-size="11" fill="rgba(245,241,232,0.58)">${label}</text>`,
+        `<line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}" stroke="var(--accent, #d8b454)" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="4,5"/>`,
+        `<text x="${padLeft + 2}" y="${(y - 5).toFixed(1)}" font-family="JetBrains Mono, monospace" font-weight="600" font-size="11" fill="var(--text-muted, rgba(245,241,232,0.62))">${label}</text>`,
       );
     }
   }
@@ -335,8 +338,8 @@ export function generateChartSvg(chartPoints, { variant = 'screen' } = {}) {
       );
     } else {
       axisParts.push(
-        `<line x1="${x.toFixed(1)}" y1="${plotBottom}" x2="${x.toFixed(1)}" y2="${plotBottom + 5}" stroke="rgba(216,180,84,0.4)" stroke-width="1.2"/>`,
-        `<text x="${x.toFixed(1)}" y="${height - 6}" font-family="JetBrains Mono, monospace" font-weight="600" font-size="11" fill="rgba(245,241,232,0.55)" text-anchor="middle">${y}</text>`,
+        `<line x1="${x.toFixed(1)}" y1="${plotBottom}" x2="${x.toFixed(1)}" y2="${plotBottom + 5}" stroke="var(--accent, #d8b454)" stroke-opacity="0.4" stroke-width="1.2"/>`,
+        `<text x="${x.toFixed(1)}" y="${height - 6}" font-family="JetBrains Mono, monospace" font-weight="600" font-size="11" fill="var(--text-muted, rgba(245,241,232,0.58))" text-anchor="middle">${y}</text>`,
       );
     }
   }
@@ -367,7 +370,7 @@ export function generateChartSvg(chartPoints, { variant = 'screen' } = {}) {
     `<stop offset="100%" stop-color="var(--accent-bright, #fae39c)"/>`,
     `</linearGradient>`,
     `</defs>`,
-    `<line x1="${padLeft}" y1="${plotBottom}" x2="${width - padRight}" y2="${plotBottom}" stroke="rgba(216,180,84,0.2)" stroke-width="1"/>`,
+    `<line x1="${padLeft}" y1="${plotBottom}" x2="${width - padRight}" y2="${plotBottom}" stroke="var(--accent, #d8b454)" stroke-opacity="0.22" stroke-width="1"/>`,
     ...gridParts,
     `<path d="${areaPath}" fill="url(#ciftAreaGrad)" class="chart-area-reveal"/>`,
     `<path d="${linePath}" fill="none" stroke="url(#ciftLineGrad)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="chart-line-reveal"/>`,

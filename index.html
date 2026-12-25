@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-year="2027">
+<html lang="en" data-theme="newyear" data-year="2027" data-unveil="split">
 
 <head>
   <meta charset="UTF-8" />
@@ -18,14 +18,17 @@
 </head>
 
 <body>
-  <!-- Ambient Obsidian & Gold Particle Layer (screen only) -->
+  <!-- Ambient Particle Layer (adapts per theme/year: gold dust, snow, embers, confetti, stars) -->
   <canvas id="ambient-canvas" class="screen-only" aria-hidden="true"></canvas>
   <div class="ambient-glow screen-only" aria-hidden="true"></div>
 
-  <!-- Gold Light Split Transition Veil -->
+  <!-- Theme-Specific Cinematic Transition Veil -->
   <div id="light-veil" class="light-veil screen-only" aria-hidden="true">
     <div class="veil-curtain veil-left"></div>
     <div class="veil-curtain veil-right"></div>
+    <div class="veil-flap"></div>
+    <div class="veil-iris"></div>
+    <div class="veil-ring"></div>
     <div class="veil-beam"></div>
     <div class="veil-flash"></div>
   </div>
@@ -48,7 +51,7 @@
       <p class="eyebrow">BITCOIN GIFT STUDIO</p>
       <h1 class="studio-title">Craft a Timeless Bitcoin Gift</h1>
       <p class="studio-subtitle">
-        สร้างลิงก์เปิดของขวัญพร้อมแอนิเมชันประจำปี หรือกดพิมพ์ใบเสร็จ 58mm จากหน้าเว็บได้ทันที
+        เลือกธีมและปีของขวัญ (2026 กับ 2027 ดีไซน์และฉากเปิดต่างกัน) แล้วสร้างลิงก์หรือกดพิมพ์ 58mm ได้ทันที
       </p>
     </section>
 
@@ -84,11 +87,11 @@
             </div>
 
             <div class="field field-year">
-              <label for="input-year">ปีของขวัญ</label>
+              <label for="input-year">ปีของขวัญ (Edition)</label>
               <select id="input-year" name="year">
-                <option value="2027" selected>2027 · Obsidian Gold</option>
-                <option value="2026">2026 · Obsidian Platinum</option>
-                <option value="2028">2028 · Future Gold</option>
+                <option value="2027" selected>2027 Edition</option>
+                <option value="2026">2026 Edition</option>
+                <option value="2028">2028 Edition</option>
                 <option value="custom">กำหนดปีเอง...</option>
               </select>
             </div>
@@ -100,13 +103,21 @@
           </div>
 
           <div class="field">
+            <div class="field-head-row">
+              <label>ธีมของขวัญ (Theme · แยกเวอร์ชันตามปี)</label>
+              <span class="active-edition-tag" id="active-edition-tag">Obsidian &amp; Molten Gold</span>
+            </div>
+            <div id="theme-picker" class="theme-picker" role="radiogroup" aria-label="Gift Theme"></div>
+          </div>
+
+          <div class="field">
             <label for="input-message">ข้อความอวยพร (ไม่บังคับ)</label>
             <input
               id="input-message"
               name="message"
               type="text"
               maxlength="140"
-              placeholder="เช่น Wishing you freedom &amp; compounding peace in 2027"
+              placeholder="เช่น Wishing you freedom &amp; compounding peace"
             />
           </div>
 
@@ -144,7 +155,7 @@
       <aside class="preview-column" aria-label="58mm Thermal Receipt Preview">
         <div class="preview-header">
           <span>58MM THERMAL PREVIEW</span>
-          <span class="preview-meta" id="preview-meta">QR → my.cift link</span>
+          <span class="preview-meta" id="preview-meta">2027 · crest</span>
         </div>
         <div class="paper-stage">
           <div class="thermal-paper" id="screen-receipt-preview"></div>
@@ -168,7 +179,7 @@
       </div>
     </header>
 
-    <!-- ACT I: THE OBSIDIAN SEAL -->
+    <!-- ACT I: THE SEAL -->
     <section id="seal-stage" class="seal-stage">
       <div class="seal-card">
         <div class="seal-corner tl"></div>
@@ -178,6 +189,7 @@
 
         <p class="seal-kicker" id="seal-kicker">NEW YEAR EDITION · MMXXVII</p>
         <div class="seal-year" id="seal-year">2027</div>
+        <p class="seal-edition-sub" id="seal-edition-sub">Obsidian &amp; Molten Gold</p>
         <div class="seal-rule"></div>
 
         <p class="seal-presented">PRESENTED TO</p>
@@ -188,7 +200,7 @@
           <span class="medallion-ring outer"></span>
           <span class="medallion-ring inner"></span>
           <span class="medallion-core">
-            <span class="medallion-btc">₿</span>
+            <span class="medallion-btc" id="seal-symbol">₿</span>
             <span class="medallion-label" id="seal-cta-label">UNSEAL GIFT</span>
           </span>
         </button>

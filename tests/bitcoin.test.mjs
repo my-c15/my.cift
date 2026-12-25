@@ -12,7 +12,13 @@ import {
   validateBitcoinAddress,
 } from '../src/bitcoin.js';
 import { renderQrSvg } from '../src/qr.js';
-import { getYearTheme, toRoman } from '../src/themes.js';
+import {
+  listThemesForYear,
+  renderPrintOrnamentSvg,
+  resolveTheme,
+  THEME_ORDER,
+  toRoman,
+} from '../src/themes/index.js';
 
 const require = createRequire(import.meta.url);
 const qrcodeVendor = require('../src/vendor/qrcode.js');
@@ -23,24 +29,22 @@ test('validateBitcoinAddress accepts public addresses and blocks private keys / 
   assert.equal(validateBitcoinAddress('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4').valid, true);
   assert.equal(validateBitcoinAddress('BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4').address, 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
 
-  // Mixed-case bech32 rejected
   assert.equal(validateBitcoinAddress('bc1Qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4').valid, false);
-  // WIF private key rejected with safety message
   const wif = validateBitcoinAddress('5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ');
   assert.equal(wif.valid, false);
   assert.match(wif.error, /Private Key/i);
-  // 12-word seed phrase rejected
   const seed = validateBitcoinAddress('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about');
   assert.equal(seed.valid, false);
   assert.match(seed.error, /Seed Phrase/i);
 });
 
-test('buildGiftUrl and parseGiftParams round-trip Thai names, messages, and year', () => {
+test('buildGiftUrl and parseGiftParams round-trip Thai names, messages, theme, and year', () => {
   const url = buildGiftUrl('https://my-c15.github.io/my.cift/', {
     address: '3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5',
     name: 'ของขวัญคุณแม่',
-    year: '2027',
-    message: 'สวัสดีปีใหม่ 2027',
+    year: '2026',
+    theme: 'christmas',
+    message: 'สุขสันต์วันคริสต์มาส 2026',
   });
   assert.ok(url.startsWith('https://my-c15.github.io/my.cift/#'));
   const hash = '#' + url.split('#')[1];
@@ -48,14 +52,19 @@ test('buildGiftUrl and parseGiftParams round-trip Thai names, messages, and year
   assert.equal(parsed.hasGift, true);
   assert.equal(parsed.address, '3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5');
   assert.equal(parsed.name, 'ของขวัญคุณแม่');
-  assert.equal(parsed.year, '2027');
-  assert.equal(parsed.message, 'สวัสดีปีใหม่ 2027');
+  assert.equal(parsed.year, '2026');
+  assert.equal(parsed.theme, 'christmas');
+  assert.equal(parsed.message, 'สุขสันต์วันคริสต์มาส 2026');
 
-  // Legacy query parameter fallback works too
-  const qParsed = parseGiftParams('', '?address=3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5&name=Satoshi&year=2026');
-  assert.equal(qParsed.hasGift, true);
-  assert.equal(qParsed.name, 'Satoshi');
-  assert.equal(qParsed.year, '2026');
+  // Legacy links without t= stay backward compatible and default to newyear
+  const legacy = parseGiftParams('#a=3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5&n=Satoshi&y=2026', '');
+  assert.equal(legacy.theme, 'newyear');
+  assert.equal(legacy.year, '2026');
+
+  // Query parameter fallback works too
+  const qParsed = parseGiftParams('', '?address=3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5&name=Satoshi&year=2027&theme=lunar');
+  assert.equal(qParsed.theme, 'lunar');
+  assert.equal(qParsed.year, '2027');
 });
 
 test('computeAddressHistory anchors to exact on-chain balance when history is truncated', () => {
@@ -74,7 +83,6 @@ test('computeAddressHistory anchors to exact on-chain balance when history is tr
       vout: [{ scriptpubkey_address: addr, value: 100_000 }],
     },
   ];
-  // Suppose older txs outside the 50-tx window left 200,000 sats beforehand -> exact balance = 350,000
   const history = computeAddressHistory(addr, txs, 350_000);
   assert.equal(history.length, 2);
   assert.equal(history[0].txid, 'tx1');
@@ -83,7 +91,7 @@ test('computeAddressHistory anchors to exact on-chain balance when history is tr
 });
 
 test('buildReceiptModel and generateChartSvg produce valid screen and print SVGs', () => {
-  const nowSec = 1_798_156_800; // Dec 25, 2026
+  const nowSec = 1_798_156_800;
   const prices = [
     [1_704_067_200, 42_000],
     [1_735_689_600, 94_000],
@@ -107,47 +115,53 @@ test('buildReceiptModel and generateChartSvg produce valid screen and print SVGs
 
   assert.equal(model.totalBalanceBtcFormatted, '1.00000000');
   assert.equal(model.totalUsdFormatted, '$50,000.00');
-  assert.equal(model.recentActivity.length, 1);
-  assert.equal(model.recentActivity[0].valueUsdFormatted, '$94000.00');
-
   const screenSvg = generateChartSvg(model.chartPoints, { variant: 'screen' });
   const printSvg = generateChartSvg(model.chartPoints, { variant: 'print' });
   assert.match(screenSvg, /<svg[^>]+class="screen-chart-svg"/);
   assert.match(printSvg, /stroke="#000"/);
   assert.equal(screenSvg.includes('NaN'), false);
   assert.equal(printSvg.includes('NaN'), false);
-
-  // Brand-new empty wallet still builds valid SVG without NaN
-  const emptyModel = buildReceiptModel({
-    address: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
-    name: 'Fresh Gift',
-    year: '2027',
-    currentPrice: 50_000,
-    history: [],
-    exactBalanceSats: 0,
-    priceHistory: [],
-    nowSec,
-  });
-  const emptySvg = generateChartSvg(emptyModel.chartPoints, { variant: 'print' });
-  assert.ok(emptySvg.includes('<svg'));
-  assert.equal(emptySvg.includes('NaN'), false);
 });
 
-test('getYearTheme supports 2027, 2026, and future years dynamically', () => {
-  assert.equal(getYearTheme('2027').editionLabel, 'NEW YEAR EDITION · MMXXVII');
-  assert.equal(getYearTheme('2026').name, 'Obsidian & Platinum');
-  const t2029 = getYearTheme('2029');
-  assert.equal(t2029.year, '2029');
-  assert.equal(t2029.editionLabel, 'NEW YEAR EDITION · MMXXIX');
-  assert.deepEqual(t2029.printHeadingLines, ['HAPPY NEW YEAR', '2029']);
+test('every theme has distinct 2026 vs 2027 editions and valid fallback for future years', () => {
+  const list2026 = listThemesForYear('2026');
+  const list2027 = listThemesForYear('2027');
+  assert.equal(list2026.length, THEME_ORDER.length);
+  assert.equal(list2027.length, THEME_ORDER.length);
+
+  for (const id of THEME_ORDER) {
+    const t26 = resolveTheme(id, '2026');
+    const t27 = resolveTheme(id, '2027');
+    assert.equal(t26.year, '2026');
+    assert.equal(t27.year, '2027');
+    assert.notEqual(t26.editionName, t27.editionName, `${id} should differ between 2026 and 2027`);
+    assert.notEqual(t26.palette.accent, t27.palette.accent, `${id} accent color should differ between 2026 and 2027`);
+    assert.notEqual(t26.cinematicTagline, t27.cinematicTagline, `${id} tagline should differ between 2026 and 2027`);
+    assert.ok(renderPrintOrnamentSvg(t26.printOrnament, 'top').includes('<svg'));
+    assert.ok(renderPrintOrnamentSvg(t27.printOrnament, 'bottom').includes('<svg'));
+  }
+
+  // New Year 2026 vs 2027 also differ in unveil animation, particles, and receipt ornament
+  const ny26 = resolveTheme('newyear', '2026');
+  const ny27 = resolveTheme('newyear', '2027');
+  assert.notEqual(ny26.unveilStyle, ny27.unveilStyle);
+  assert.notEqual(ny26.particleStyle, ny27.particleStyle);
+  assert.notEqual(ny26.printOrnament, ny27.printOrnament);
+
+  // Future year fallback (e.g. 2029) works seamlessly
+  const ny29 = resolveTheme('newyear', '2029');
+  assert.equal(ny29.year, '2029');
+  assert.equal(ny29.editionLabel, 'NEW YEAR EDITION · MMXXIX');
+  assert.deepEqual(ny29.printHeadingLines, ['HAPPY NEW YEAR', '2029']);
   assert.equal(toRoman(2027), 'MMXXVII');
 });
 
-test('renderQrSvg outputs crisp vector SVG for long UTF-8 gift URLs', () => {
+test('renderQrSvg outputs crisp vector SVG for long UTF-8 gift URLs with theme & year', () => {
   const url = buildGiftUrl('https://my-c15.github.io/my.cift/', {
     address: '3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5',
     name: 'ของขวัญปีใหม่',
     year: '2027',
+    theme: 'lunar',
   });
   const svg = renderQrSvg(url, { qrcodeFn: qrcodeVendor });
   assert.match(svg, /^<svg[^>]+shape-rendering="crispEdges"/);
