@@ -10,6 +10,13 @@ import {
 } from './bitcoin.js';
 import { renderQrSvg } from './qr.js';
 import {
+  formatShortAddress,
+  isWalletSavedOnDevice,
+  loadSavedWallets,
+  removeWalletFromDevice,
+  saveWalletToDevice,
+} from './storage.js';
+import {
   applyThemeToDocument,
   DEFAULT_THEME_ID,
   DEFAULT_YEAR,
@@ -31,6 +38,9 @@ const els = {
   // Creator view
   creatorView: $('creator-view'),
   creatorEditionPill: $('creator-edition-pill'),
+  savedWalletsSection: $('saved-wallets-section'),
+  savedWalletsCount: $('saved-wallets-count'),
+  savedWalletsList: $('saved-wallets-list'),
   giftForm: $('gift-form'),
   inputAddress: $('input-address'),
   addressHint: $('address-hint'),
@@ -46,6 +56,7 @@ const els = {
   btnCreatorPrint: $('btn-creator-print'),
   btnPreviewCinematic: $('btn-preview-cinematic'),
   btnCopyLink: $('btn-copy-link'),
+  btnCreatorSave: $('btn-creator-save'),
   shareBox: $('share-box'),
   shareUrlOutput: $('share-url-output'),
   btnCopyLinkInline: $('btn-copy-link-inline'),
@@ -85,6 +96,7 @@ const els = {
   vaultAddress: $('vault-address'),
   btnGiftPrint: $('btn-gift-print'),
   btnViewMempool: $('btn-view-mempool'),
+  btnGiftSave: $('btn-gift-save'),
   btnCopyAddress: $('btn-copy-address'),
   btnCopyGiftUrl: $('btn-copy-gift-url'),
   btnReplay: $('btn-replay'),
@@ -166,6 +178,103 @@ async function copyText(text, buttonEl, doneLabel = 'Copied!') {
     setTimeout(() => {
       buttonEl.textContent = prev;
     }, 1800);
+  }
+}
+
+/* =========================================================
+   SAVED WALLETS BY DEVICE (localStorage only)
+   ========================================================= */
+function updateSaveButtonStates() {
+  const { addrCheck } = getCreatorFormValues();
+  const creatorSaved = addrCheck.valid && isWalletSavedOnDevice(addrCheck.address);
+  els.btnCreatorSave.textContent = creatorSaved ? 'Saved ในเครื่องแล้ว ✓' : 'Save ในเครื่องนี้';
+  els.btnCreatorSave.classList.toggle('is-saved', creatorSaved);
+
+  const giftAddr = state.model?.address || '';
+  const giftSaved = Boolean(giftAddr) && isWalletSavedOnDevice(giftAddr);
+  els.btnGiftSave.textContent = giftSaved ? 'Saved on Device ✓' : 'Save to Device';
+  els.btnGiftSave.classList.toggle('is-saved', giftSaved);
+}
+
+function renderSavedWalletsList() {
+  const wallets = loadSavedWallets();
+  els.savedWalletsCount.textContent = String(wallets.length);
+  els.savedWalletsSection.hidden = wallets.length === 0;
+  els.savedWalletsList.innerHTML = '';
+
+  for (const w of wallets) {
+    const theme = resolveTheme(w.theme, w.year);
+    const card = document.createElement('div');
+    card.className = 'saved-wallet-item';
+
+    const top = document.createElement('div');
+    top.className = 'saved-wallet-top';
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'saved-wallet-name';
+    nameEl.textContent = w.name;
+
+    const badge = document.createElement('span');
+    badge.className = 'saved-wallet-badge';
+    badge.textContent = `${theme.shortLabel} ${w.year}`;
+
+    top.append(nameEl, badge);
+
+    const addrEl = document.createElement('div');
+    addrEl.className = 'saved-wallet-addr';
+    addrEl.title = w.address;
+    addrEl.textContent = formatShortAddress(w.address);
+
+    const actions = document.createElement('div');
+    actions.className = 'saved-wallet-actions';
+
+    const btnLoad = document.createElement('button');
+    btnLoad.type = 'button';
+    btnLoad.className = 'saved-mini-btn primary';
+    btnLoad.textContent = 'Load';
+    btnLoad.addEventListener('click', () => {
+      openCreatorMode({
+        address: w.address,
+        name: w.name,
+        year: w.year,
+        themeId: w.theme,
+        message: w.message,
+      });
+      fetchAndRenderCreator();
+    });
+
+    const btnOpen = document.createElement('button');
+    btnOpen.type = 'button';
+    btnOpen.className = 'saved-mini-btn';
+    btnOpen.textContent = 'Open';
+    btnOpen.addEventListener('click', () => {
+      const url = buildGiftUrl(getBaseUrl(), w);
+      window.location.hash = url.split('#')[1];
+    });
+
+    const btnCopy = document.createElement('button');
+    btnCopy.type = 'button';
+    btnCopy.className = 'saved-mini-btn';
+    btnCopy.textContent = 'Link';
+    btnCopy.addEventListener('click', () => {
+      const url = buildGiftUrl(getBaseUrl(), w);
+      copyText(url, btnCopy, 'Copied');
+    });
+
+    const btnRemove = document.createElement('button');
+    btnRemove.type = 'button';
+    btnRemove.className = 'saved-mini-btn remove';
+    btnRemove.setAttribute('aria-label', `Remove ${w.name}`);
+    btnRemove.textContent = '×';
+    btnRemove.addEventListener('click', () => {
+      removeWalletFromDevice(w.address);
+      renderSavedWalletsList();
+      updateSaveButtonStates();
+    });
+
+    actions.append(btnLoad, btnOpen, btnCopy, btnRemove);
+    card.append(top, addrEl, actions);
+    els.savedWalletsList.appendChild(card);
   }
 }
 
@@ -379,6 +488,7 @@ function renderCreatorPlaceholder() {
   if (state.model && sampleAddress && state.model.address === sampleAddress) {
     const updated = { ...state.model, name, year, message };
     updateReceiptSurfaces(updated, theme, giftUrl);
+    updateSaveButtonStates();
     return;
   }
 
@@ -395,6 +505,7 @@ function renderCreatorPlaceholder() {
     nowSec,
   });
   updateReceiptSurfaces(placeholderModel, theme, giftUrl);
+  updateSaveButtonStates();
 }
 
 async function fetchAndRenderCreator({ force = false } = {}) {
@@ -652,6 +763,7 @@ async function openGiftMode(params) {
     });
     populateVault(model, theme, snap.warnings);
     updateReceiptSurfaces(model, theme, giftUrl);
+    updateSaveButtonStates();
     els.sealSyncStatus.textContent = 'On-chain vault verified · Ready to unseal';
     if (state.unsealed) {
       animateBtcCounter(model.totalBalanceSats, 900);
@@ -669,6 +781,7 @@ async function openGiftMode(params) {
     });
     populateVault(fallback, theme, []);
     updateReceiptSurfaces(fallback, theme, giftUrl);
+    updateSaveButtonStates();
     els.sealSyncStatus.textContent = 'Tap to open (live network unavailable)';
     setBanner(els.giftErrorBanner, err.message || 'ไม่สามารถดึงข้อมูลบล็อกเชนได้', 'status-error');
   }
@@ -698,6 +811,7 @@ function openCreatorMode(prefill = null) {
     }
   }
   renderThemePicker(getSelectedCreatorYear());
+  renderSavedWalletsList();
   renderCreatorPlaceholder();
 }
 
@@ -938,9 +1052,50 @@ function bindEvents() {
     copyText(els.shareUrlOutput.value, els.btnCopyLinkInline, 'Copied');
   });
 
+  els.btnCreatorSave.addEventListener('click', () => {
+    const { addrCheck, address, name, year, themeId, message } = getCreatorFormValues();
+    if (!addrCheck.valid) {
+      setBanner(els.creatorStatus, addrCheck.error, 'status-error');
+      els.inputAddress.focus();
+      return;
+    }
+    const res = saveWalletToDevice({ address, name, year, theme: themeId, message });
+    if (!res.ok) {
+      setBanner(els.creatorStatus, res.error, 'status-error');
+      return;
+    }
+    renderSavedWalletsList();
+    updateSaveButtonStates();
+    setBanner(els.creatorStatus, `บันทึก "${res.saved.name}" ไว้บนเครื่องนี้แล้ว (localStorage)`);
+  });
+
   els.btnUnseal.addEventListener('click', () => revealVault({ skipAnimation: false }));
   els.btnSkipIntro.addEventListener('click', () => revealVault({ skipAnimation: true }));
   els.btnGiftPrint.addEventListener('click', triggerPrint);
+  els.btnGiftSave.addEventListener('click', () => {
+    if (!state.model?.address) return;
+    const res = saveWalletToDevice({
+      address: state.model.address,
+      name: state.model.name,
+      year: state.theme.year,
+      theme: state.theme.id,
+      message: state.model.message,
+    });
+    if (!res.ok) {
+      setBanner(els.giftWarningBanner, res.error, 'status-warn');
+      return;
+    }
+    renderSavedWalletsList();
+    updateSaveButtonStates();
+    const prev = els.btnGiftSave.textContent;
+    els.btnGiftSave.textContent = 'Saved on This Device ✓';
+    setTimeout(() => {
+      if (els.btnGiftSave.textContent === 'Saved on This Device ✓') {
+        els.btnGiftSave.textContent = prev;
+      }
+      updateSaveButtonStates();
+    }, 1800);
+  });
   els.btnCopyAddress.addEventListener('click', () => {
     if (state.model) copyText(state.model.address, els.btnCopyAddress, 'Address Copied');
   });
@@ -970,6 +1125,10 @@ function bindEvents() {
   window.addEventListener('hashchange', routeFromLocation);
   window.addEventListener('popstate', routeFromLocation);
   window.addEventListener('beforeprint', syncPrintPageSize);
+  window.addEventListener('storage', () => {
+    renderSavedWalletsList();
+    updateSaveButtonStates();
+  });
 }
 
 initAmbientCanvas();

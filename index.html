@@ -55,6 +55,19 @@
       </p>
     </section>
 
+    <section id="saved-wallets-section" class="saved-section" aria-label="Saved Wallets on This Device" hidden>
+      <div class="glass-card saved-card">
+        <div class="saved-header">
+          <div class="saved-title-group">
+            <span class="saved-title">SAVED ON THIS DEVICE</span>
+            <span class="saved-count" id="saved-wallets-count">0</span>
+          </div>
+          <span class="saved-privacy-note">Stored locally in this browser only</span>
+        </div>
+        <div id="saved-wallets-list" class="saved-wallets-grid"></div>
+      </div>
+    </section>
+
     <section class="studio-grid">
       <!-- Left: Form -->
       <div class="glass-card composer-card">
@@ -132,12 +145,15 @@
             </button>
           </div>
 
-          <div class="action-grid action-grid-secondary">
+          <div class="action-grid action-grid-triple">
             <button type="button" class="btn btn-ghost" id="btn-preview-cinematic">
-              เปิดดู Cinematic Reveal
+              Cinematic Reveal
             </button>
             <button type="button" class="btn btn-ghost" id="btn-copy-link">
-              คัดลอกลิงก์ส่งให้ผู้รับ
+              คัดลอกลิงก์
+            </button>
+            <button type="button" class="btn btn-ghost" id="btn-creator-save">
+              Save ในเครื่องนี้
             </button>
           </div>
 
@@ -266,6 +282,7 @@
           </a>
         </div>
         <div class="vault-btn-row vault-btn-row-sub">
+          <button type="button" class="btn btn-ghost" id="btn-gift-save">Save to Device</button>
           <button type="button" class="btn btn-ghost" id="btn-copy-address">Copy Address</button>
           <button type="button" class="btn btn-ghost" id="btn-copy-gift-url">Copy Gift Link</button>
           <button type="button" class="btn btn-ghost" id="btn-replay">Replay Reveal</button>

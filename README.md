@@ -5,6 +5,7 @@ Cinematic Bitcoin gift reveal & 58mm thermal receipt printer — 100% static on 
 - **Shareable Gift Link**: Send `https://my-c15.github.io/my.cift/#a=<BTC_ADDRESS>&n=<NAME>&y=2027&t=newyear` to open a theme- & year-specific cinematic reveal with live on-chain BTC balance, USD valuation, portfolio chart, and transaction history.
 - **Separated by Year AND Theme**: Every edition is isolated at `src/themes/<year>/<theme>.js` (`src/themes/2026/*.js` vs `src/themes/2027/*.js`) — palette, particles, unveil transition, copy, and matching 58mm monochrome receipt ornament. Updating `2027` or adding `2028/` never changes `2026` gifts.
 - **Direct Web Print (58mm)**: Click **Print 58mm Receipt** straight from the browser (`@media print` with automatic single-page receipt height).
+- **Save Wallet by Device**: Both givers (in Studio) and recipients (on the Gift Reveal page) can save public wallet addresses locally on their own device (`localStorage`, never uploaded) for 1-tap reload, cinematic open, link copy, or re-printing.
 - **Privacy-first**: Gift parameters live in the URL `#hash` fragment (not sent to web servers), QR codes render locally as crisp vector SVG, and only **public** Bitcoin addresses are accepted.
 
 ## URL Format

@@ -13,6 +13,14 @@ import {
 } from '../src/bitcoin.js';
 import { renderQrSvg } from '../src/qr.js';
 import {
+  formatShortAddress,
+  isWalletSavedOnDevice,
+  loadSavedWallets,
+  removeWalletFromDevice,
+  saveWalletToDevice,
+  STORAGE_KEY,
+} from '../src/storage.js';
+import {
   listThemesForYear,
   renderPrintOrnamentSvg,
   resolveTheme,
@@ -167,4 +175,71 @@ test('renderQrSvg outputs crisp vector SVG for long UTF-8 gift URLs with theme &
   assert.match(svg, /^<svg[^>]+shape-rendering="crispEdges"/);
   assert.match(svg, /<path d="M/);
   assert.ok(svg.length > 500);
+});
+
+test('per-device wallet storage saves, upserts, removes, rejects private keys, and handles broken storage', () => {
+  const mem = new Map();
+  const mockStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+  };
+
+  assert.deepEqual(loadSavedWallets(mockStorage), []);
+  assert.equal(formatShortAddress('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4'), 'bc1qw508…v8f3t4');
+
+  // Rejects WIF private key
+  const bad = saveWalletToDevice({ address: '5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ', name: 'Leak' }, mockStorage);
+  assert.equal(bad.ok, false);
+  assert.equal(loadSavedWallets(mockStorage).length, 0);
+
+  // Saves valid public addresses
+  const r1 = saveWalletToDevice({
+    address: '3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5',
+    name: 'Mom Gift',
+    year: '2026',
+    theme: 'christmas',
+    message: 'Merry Xmas',
+    savedAt: 1000,
+  }, mockStorage);
+  assert.equal(r1.ok, true);
+  assert.equal(isWalletSavedOnDevice('3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5', mockStorage), true);
+
+  const r2 = saveWalletToDevice({
+    address: 'BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4',
+    name: 'Dad Vault',
+    year: '2027',
+    theme: 'lunar',
+    savedAt: 2000,
+  }, mockStorage);
+  assert.equal(r2.ok, true);
+  assert.equal(loadSavedWallets(mockStorage).length, 2);
+
+  // Re-saving same address upserts cleanly without duplicates
+  saveWalletToDevice({
+    address: '3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5',
+    name: 'Mom Gift Updated',
+    year: '2027',
+    theme: 'newyear',
+    savedAt: 3000,
+  }, mockStorage);
+  const all = loadSavedWallets(mockStorage);
+  assert.equal(all.length, 2);
+  assert.equal(all[0].name, 'Mom Gift Updated');
+  assert.equal(all[0].theme, 'newyear');
+
+  // Remove works cleanly
+  removeWalletFromDevice('3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5', mockStorage);
+  assert.equal(isWalletSavedOnDevice('3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5', mockStorage), false);
+  assert.equal(loadSavedWallets(mockStorage).length, 1);
+
+  // Corrupted JSON and throwing storage degrade safely
+  mockStorage.setItem(STORAGE_KEY, '{not-json');
+  assert.deepEqual(loadSavedWallets(mockStorage), []);
+
+  const brokenStorage = {
+    getItem: () => null,
+    setItem: () => { throw new Error('QuotaExceededError'); },
+  };
+  const fail = saveWalletToDevice({ address: '3FZbgi29cpjq2GjdwV8eyHuJJnkLtktZc5', name: 'X' }, brokenStorage);
+  assert.equal(fail.ok, false);
 });

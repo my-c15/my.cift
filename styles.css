@@ -206,6 +206,156 @@ html[data-theme="christmas"][data-year="2027"] .ambient-glow {
   align-items: start;
 }
 
+/* Saved Wallets on This Device */
+.saved-section {
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto 24px;
+  padding: 0 24px;
+}
+
+.saved-card {
+  padding: 18px 22px;
+}
+
+.saved-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.saved-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.saved-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--accent-bright);
+}
+
+.saved-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(var(--beam-rgb), 0.14);
+  border: 1px solid var(--surface-border);
+  color: var(--accent-bright);
+}
+
+.saved-privacy-note {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.saved-wallets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.saved-wallet-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: rgba(6, 6, 10, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: border-color 0.2s ease;
+}
+
+.saved-wallet-item:hover {
+  border-color: var(--surface-border);
+}
+
+.saved-wallet-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.saved-wallet-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.saved-wallet-badge {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--surface-border);
+  color: var(--accent);
+  background: rgba(var(--beam-rgb), 0.08);
+}
+
+.saved-wallet-addr {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.saved-wallet-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.saved-mini-btn {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 8px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+}
+
+.saved-mini-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-bright);
+  background: rgba(var(--beam-rgb), 0.12);
+}
+
+.saved-mini-btn.primary {
+  border-color: var(--surface-border);
+  color: var(--accent-bright);
+  background: rgba(var(--beam-rgb), 0.1);
+}
+
+.saved-mini-btn.remove {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  color: var(--text-muted);
+}
+
+.saved-mini-btn.remove:hover {
+  border-color: rgba(255, 118, 118, 0.5);
+  color: #ff9c9c;
+  background: rgba(255, 86, 86, 0.12);
+}
+
 .glass-card {
   position: relative;
   background: var(--surface);
@@ -404,6 +554,16 @@ html[data-theme="christmas"][data-year="2027"] .ambient-glow {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
   margin-bottom: 12px;
+}
+
+.action-grid-triple {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.btn.is-saved {
+  border-color: var(--accent);
+  color: var(--accent-bright);
+  background: rgba(var(--beam-rgb), 0.14);
 }
 
 .btn {
@@ -1141,7 +1301,7 @@ html[data-unveil="envelope"] .light-veil.open .veil-flash { opacity: 0; }
 }
 
 .vault-btn-row-sub {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   margin-bottom: 0;
 }
 
