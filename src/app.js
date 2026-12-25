@@ -301,7 +301,7 @@ function renderSavedWalletsList() {
     btnQr.addEventListener('click', () => {
       openQrModal({
         title: w.name,
-        kicker: `${theme.shortLabel.toUpperCase()} ${w.year} · MY.CIFT`,
+        kicker: `M Y C ¹⁵ · ${theme.shortLabel.toUpperCase()} ${w.year} · MY.CIFT`,
         url: buildGiftUrl(getBaseUrl(), w),
       });
     });
@@ -445,6 +445,7 @@ function buildReceiptHtml(model, theme, giftUrl) {
         ${noteHtml}
         <div class="receipt-wallet-name">${escapeHtml(model.name)}</div>
         <div class="receipt-wallet-addr">${escapeHtml(model.address || 'Enter a Bitcoin address')}</div>
+        <div class="receipt-house-mark">M Y C<sup>15</sup></div>
         <div class="receipt-signature">${escapeHtml(theme.signature)}</div>
       </div>
 
@@ -759,7 +760,7 @@ async function openGiftMode(params) {
   state.selectedThemeId = theme.id;
   state.theme = theme;
   applyThemeToDocument(theme);
-  document.title = `${params.name} · ${theme.themeName} ${theme.year} — my.cift`;
+  document.title = `${params.name} · ${theme.themeName} ${theme.year} — my.cift · M Y C ¹⁵`;
 
   els.creatorView.hidden = true;
   els.giftView.hidden = false;
@@ -845,7 +846,7 @@ async function openGiftMode(params) {
 
 function openCreatorMode(prefill = null) {
   state.mode = 'creator';
-  document.title = 'my.cift — Cinematic Bitcoin Gift & 58mm Receipt';
+  document.title = 'my.cift · M Y C ¹⁵ — Cinematic Bitcoin Gift & 58mm Receipt';
   els.giftView.hidden = true;
   els.creatorView.hidden = false;
 
@@ -1115,7 +1116,7 @@ function bindEvents() {
     const theme = resolveTheme(themeId, year);
     openQrModal({
       title: name,
-      kicker: `${theme.shortLabel.toUpperCase()} ${year} · MY.CIFT`,
+      kicker: `M Y C ¹⁵ · ${theme.shortLabel.toUpperCase()} ${year} · MY.CIFT`,
       url: els.shareUrlOutput.value,
     });
   });
@@ -1124,7 +1125,7 @@ function bindEvents() {
     if (!state.giftUrl || !state.model) return;
     openQrModal({
       title: state.model.name,
-      kicker: `${state.theme.shortLabel.toUpperCase()} ${state.theme.year} · MY.CIFT`,
+      kicker: `M Y C ¹⁵ · ${state.theme.shortLabel.toUpperCase()} ${state.theme.year} · MY.CIFT`,
       url: state.giftUrl,
     });
   });

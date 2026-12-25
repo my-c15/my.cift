@@ -104,7 +104,34 @@ html[data-theme="christmas"][data-year="2027"] .ambient-glow {
 .brand-lockup {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.myc15-mark {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.myc15-mark sup {
+  font-family: var(--font-mono);
+  font-size: 0.68em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  vertical-align: super;
+  line-height: 0;
+  margin-left: 1px;
+  color: var(--accent-bright);
+}
+
+.brand-sep {
+  color: var(--surface-border);
+  font-family: var(--font-mono);
+  font-size: 13px;
 }
 
 .brand-mark {
@@ -973,6 +1000,13 @@ html[data-theme="lunar"] .seal-card::before {
   min-height: 16px;
 }
 
+.seal-house-mark {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  opacity: 0.8;
+}
+
 /* =========================================================
    5 CINEMATIC TRANSITION VEILS
    ========================================================= */
@@ -1524,13 +1558,22 @@ html[data-unveil="envelope"] .light-veil.open .veil-flash { opacity: 0; }
 
 .vault-footer {
   text-align: center;
-  padding-top: 8px;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.vault-house-mark .myc15-mark {
+  font-size: 14px;
+  letter-spacing: 0.28em;
 }
 
 .vault-signature {
   font-family: var(--font-sans);
   font-weight: 800;
-  font-size: 13px;
+  font-size: 12px;
   letter-spacing: 0.55em;
   color: var(--text-muted);
 }
@@ -1741,11 +1784,30 @@ html[data-unveil="envelope"] .light-veil.open .veil-flash { opacity: 0; }
   margin-bottom: 14px;
 }
 
+.receipt-house-mark {
+  font-family: var(--font-sans);
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  color: #000;
+}
+
+.receipt-house-mark sup {
+  font-family: var(--font-mono);
+  font-size: 0.68em;
+  font-weight: 900;
+  letter-spacing: 0;
+  vertical-align: super;
+  line-height: 0;
+}
+
 .receipt-signature {
   font-family: var(--font-sans);
   font-weight: 900;
-  font-size: 12px;
-  letter-spacing: 6px;
+  font-size: 11px;
+  letter-spacing: 5px;
   text-transform: uppercase;
   padding-bottom: 6px;
 }
