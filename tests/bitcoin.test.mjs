@@ -12,8 +12,10 @@ import {
   parseGiftParams,
   validateBitcoinAddress,
 } from '../src/bitcoin.js';
-import { CinemaAudio } from '../src/cinema/audio.js';
+import { AUDIO_STEMS, CinemaAudio } from '../src/cinema/audio.js';
 import {
+  COMET_TAIL_FRAGMENT,
+  COMET_TAIL_VERTEX,
   PARTICLE_FRAGMENT,
   PARTICLE_VERTEX,
   VOLUMETRIC_FRAGMENT,
@@ -274,11 +276,20 @@ test('3D Blender medallion GLB, GLSL shaders, and Web Audio engine are intact an
   assert.match(VOLUMETRIC_FRAGMENT, /uImpactFrame/);
   assert.match(VOLUMETRIC_FRAGMENT, /uShock3/);
   assert.match(VOLUMETRIC_FRAGMENT, /uRupture/);
+  assert.match(COMET_TAIL_VERTEX, /aProgress/);
+  assert.match(COMET_TAIL_FRAGMENT, /uTailAlpha/);
   assert.match(WARP_STREAK_VERTEX, /uWarpSpeed/);
   assert.match(WARP_STREAK_FRAGMENT, /uPrismatic/);
   assert.match(PARTICLE_VERTEX, /aTierGate/);
-  assert.match(PARTICLE_VERTEX, /uCenterY/);
+  assert.match(PARTICLE_VERTEX, /uCenter3D/);
   assert.match(PARTICLE_FRAGMENT, /gl_FragColor/);
+
+  // Verify all 7 mastered CC0 orchestral audio stems exist on disk
+  for (const relUrl of Object.values(AUDIO_STEMS)) {
+    const cleanRel = relUrl.split('?')[0].replace(/^\.\//, '../');
+    const stat = fs.statSync(new URL(cleanRel, import.meta.url));
+    assert.ok(stat.size > 10_000, `Audio stem ${relUrl} should be >10KB`);
+  }
 
   const audio = new CinemaAudio();
   assert.equal(audio.isMuted(), false);
@@ -287,6 +298,7 @@ test('3D Blender medallion GLB, GLSL shaders, and Web Audio engine are intact an
   // Safe no-op without browser AudioContext
   audio.playArmChime();
   audio.playOpenCinema('newyear', resolveGiftTier(null));
+  audio.stopAll();
 });
 
 test('resolveGiftTier scales cumulatively across all 5 tiers from the latest incoming transaction', () => {
@@ -336,9 +348,11 @@ test('resolveGiftTier scales cumulatively across all 5 tiers from the latest inc
   assert.equal(t5.particleRatio, 1.0);
   assert.ok(t5.singularityBeat > t4.singularityBeat);
 
-  // Strictly escalating buildup duration, power, warp speed, and distinct rarity colors
+  // Strictly escalating slow Genshin-style buildup duration, power, warp speed, and distinct rarity colors
   const colors = new Set(TIER_LEVELS.map((t) => t.colorPrimary));
   assert.equal(colors.size, 5);
+  assert.ok(TIER_LEVELS[0].buildDuration >= 3.0);
+  assert.ok(TIER_LEVELS[4].buildDuration >= 7.5);
   for (let i = 1; i < TIER_LEVELS.length; i++) {
     assert.ok(TIER_LEVELS[i].buildDuration > TIER_LEVELS[i - 1].buildDuration);
     assert.ok(TIER_LEVELS[i].power > TIER_LEVELS[i - 1].power);

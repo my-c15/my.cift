@@ -7,10 +7,10 @@ import {
   generateChartSvg,
   parseGiftParams,
   validateBitcoinAddress,
-} from './bitcoin.js?v=20261225e';
-import { CinemaAudio } from './cinema/audio.js?v=20261225e';
-import { CinemaEngine } from './cinema/engine.js?v=20261225e';
-import { resolveGiftTier } from './cinema/tiers.js?v=20261225e';
+} from './bitcoin.js?v=20261225f';
+import { CinemaAudio } from './cinema/audio.js?v=20261225f';
+import { CinemaEngine } from './cinema/engine.js?v=20261225f';
+import { resolveGiftTier } from './cinema/tiers.js?v=20261225f';
 import { renderQrSvg } from './qr.js';
 import {
   formatShortAddress,
@@ -155,7 +155,7 @@ function ensureCinemaEngine() {
     return null;
   }
   const engine = new CinemaEngine(els.cinemaCanvas, {
-    modelUrl: './assets/models/vault_medallion.glb?v=20261225e',
+    modelUrl: './assets/models/vault_medallion.glb?v=20261225f',
   });
   if (!engine.supported) {
     document.documentElement.classList.add('no-webgl');
@@ -908,6 +908,7 @@ async function revealVault({ skipAnimation = false } = {}) {
 
   // Fallback path (Skip clicked, reduced motion, or non-WebGL browser)
   hideTierHud({ immediate: true });
+  if (skipAnimation) state.audio.stopAll(0.22);
   if (cinema) cinema.setState('settled');
   const veil = els.lightVeil;
   if (!reduceMotion) {
@@ -945,6 +946,7 @@ async function openGiftMode(params) {
   els.btnSkipIntro.hidden = false;
 
   const cinema = ensureCinemaEngine();
+  state.audio.preload();
   if (cinema) {
     cinema.setTheme(theme.id, theme.year);
     cinema.setAppearance(state.appearance);
@@ -1060,6 +1062,7 @@ async function openGiftMode(params) {
 function openCreatorMode(prefill = null) {
   state.mode = 'creator';
   hideTierHud({ immediate: true });
+  state.audio.stopAll(0.2);
   if (state.cinema) state.cinema.setState('hidden');
   document.title = 'my.cift';
   els.giftView.hidden = true;
@@ -1447,6 +1450,7 @@ function bindEvents() {
   els.btnReplay.addEventListener('click', () => {
     state.unsealed = false;
     hideTierHud({ immediate: true });
+    state.audio.stopAll(0.18);
     els.vaultStage.hidden = true;
     els.sealStage.hidden = false;
     els.btnSkipIntro.hidden = false;

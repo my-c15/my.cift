@@ -1,8 +1,8 @@
 /**
- * Recent-transaction Gacha Rarity & Cumulative Escalation Model for my.cift.
- * Every reveal begins at Tier I (Sapphire) and mutates upward stage-by-stage
- * (Sapphire -> Amethyst -> Imperial Gold -> Solar Crimson -> Prismatic Mythic)
- * strictly up to the tier earned by the wallet's most recent incoming transaction.
+ * Recent-transaction Genshin-Paced Gacha Rarity & Escalation Model for my.cift.
+ * Deliberately unhurried, breathing, suspenseful timing (~5.6s to ~11.8s) so
+ * recipients watch the shooting-star meteor glide across the starry night sky
+ * before mutating color stage-by-stage (Sapphire -> Amethyst -> 5★ Gold -> Solar -> 6★ Celestial).
  */
 
 export const TIER_LEVELS = [
@@ -13,22 +13,21 @@ export const TIER_LEVELS = [
     stars: 1,
     name: 'Spark',
     minUsd: 0,
-    buildDuration: 1.05,
+    buildDuration: 3.20,
     impactDuration: 0,
-    ruptureDuration: 1.70,
-    particleRatio: 0.34,
-    warpSpeed: 1.2,
+    ruptureDuration: 2.40,
+    particleRatio: 0.36,
+    warpSpeed: 0.72,
     shockwaves: 1,
     power: 0.68,
-    crackStrength: 0.28,
-    rayStrength: 0.72,
+    crackStrength: 0.24,
+    rayStrength: 0.78,
     shatterScale: 0.80,
-    cameraZoom: 4.40,
-    // Tier I Gacha Rarity Palette: Celestial Sapphire (3-star energy)
+    cameraZoom: 4.55,
     colorPrimary: '#52b4ff',
     colorAccent: '#d6f0ff',
     colorMetal: '#c9e6ff',
-    colorDeep: '#061124',
+    colorDeep: '#050d1e',
     prismatic: 0,
   },
   {
@@ -38,22 +37,21 @@ export const TIER_LEVELS = [
     stars: 2,
     name: 'Aurelia',
     minUsd: 50,
-    buildDuration: 1.85,
+    buildDuration: 4.60,
     impactDuration: 0,
-    ruptureDuration: 1.95,
-    particleRatio: 0.54,
-    warpSpeed: 1.85,
+    ruptureDuration: 2.60,
+    particleRatio: 0.56,
+    warpSpeed: 1.05,
     shockwaves: 1,
-    power: 0.94,
-    crackStrength: 0.55,
-    rayStrength: 1.00,
+    power: 0.96,
+    crackStrength: 0.52,
+    rayStrength: 1.05,
     shatterScale: 0.98,
-    cameraZoom: 3.95,
-    // Tier II Gacha Rarity Palette: Royal Amethyst (4-star energy)
+    cameraZoom: 4.10,
     colorPrimary: '#b56bff',
     colorAccent: '#f2d4ff',
     colorMetal: '#e4c2ff',
-    colorDeep: '#140626',
+    colorDeep: '#120524',
     prismatic: 0,
   },
   {
@@ -63,22 +61,21 @@ export const TIER_LEVELS = [
     stars: 3,
     name: 'Crown',
     minUsd: 250,
-    buildDuration: 2.70,
-    impactDuration: 0.14,
-    ruptureDuration: 2.25,
-    particleRatio: 0.74,
-    warpSpeed: 2.6,
+    buildDuration: 6.00,
+    impactDuration: 0.28,
+    ruptureDuration: 2.85,
+    particleRatio: 0.76,
+    warpSpeed: 1.45,
     shockwaves: 2,
-    power: 1.26,
-    crackStrength: 0.92,
-    rayStrength: 1.35,
+    power: 1.28,
+    crackStrength: 0.88,
+    rayStrength: 1.38,
     shatterScale: 1.18,
-    cameraZoom: 3.55,
-    // Tier III Gacha Rarity Palette: Iconic 5-Star Imperial Gold!
+    cameraZoom: 3.65,
     colorPrimary: '#ffc436',
     colorAccent: '#fff2be',
     colorMetal: '#f7d36b',
-    colorDeep: '#1f1202',
+    colorDeep: '#1a0f02',
     prismatic: 0,
   },
   {
@@ -88,22 +85,21 @@ export const TIER_LEVELS = [
     stars: 4,
     name: 'Sovereign',
     minUsd: 1000,
-    buildDuration: 3.55,
-    impactDuration: 0.22,
-    ruptureDuration: 2.55,
+    buildDuration: 7.00,
+    impactDuration: 0.34,
+    ruptureDuration: 3.05,
     particleRatio: 0.90,
-    warpSpeed: 3.4,
+    warpSpeed: 1.90,
     shockwaves: 3,
-    power: 1.58,
-    crackStrength: 1.24,
-    rayStrength: 1.68,
+    power: 1.60,
+    crackStrength: 1.18,
+    rayStrength: 1.70,
     shatterScale: 1.38,
-    cameraZoom: 3.20,
-    // Tier IV Gacha Rarity Palette: Solar Crimson-Gold Overdrive!
+    cameraZoom: 3.30,
     colorPrimary: '#ff6d2e',
     colorAccent: '#ffe285',
     colorMetal: '#ffba66',
-    colorDeep: '#240704',
+    colorDeep: '#200604',
     prismatic: 0.25,
   },
   {
@@ -113,22 +109,21 @@ export const TIER_LEVELS = [
     stars: 5,
     name: 'Celestial',
     minUsd: 5000,
-    buildDuration: 4.35,
-    impactDuration: 0.30,
-    ruptureDuration: 2.90,
+    buildDuration: 8.00,
+    impactDuration: 0.40,
+    ruptureDuration: 3.40,
     particleRatio: 1.0,
-    warpSpeed: 4.4,
+    warpSpeed: 2.40,
     shockwaves: 3,
     power: 1.95,
-    crackStrength: 1.55,
+    crackStrength: 1.45,
     rayStrength: 2.05,
-    shatterScale: 1.62,
-    cameraZoom: 2.90,
-    // Tier V Gacha Rarity Palette: 6-Star Mythic Prismatic Rainbow + Liquid Gold!
+    shatterScale: 1.60,
+    cameraZoom: 3.00,
     colorPrimary: '#ff5ce8',
     colorAccent: '#78f5ff',
     colorMetal: '#fff1c9',
-    colorDeep: '#120521',
+    colorDeep: '#10041e',
     prismatic: 1.0,
   },
 ];
@@ -157,10 +152,11 @@ export function resolveGiftTier(model) {
     }
   }
 
-  // Weighted stage timing: early stages snap briskly while final high-tier mutation lingers for drama!
+  // Slow Genshin-style breathing intervals:
+  // Opening sapphire arc lingers calmly (~1.7-2.4s) so the color-shift fake-out truly surprises!
   const weights = [];
   for (let i = 0; i < matched.level; i++) {
-    weights.push(1.0 + i * 0.22);
+    weights.push(i === 0 ? 1.25 : (1.0 + i * 0.12));
   }
   const weightSum = weights.reduce((a, b) => a + b, 0);
   const stages = [];
@@ -188,7 +184,7 @@ export function resolveGiftTier(model) {
 
   return {
     ...matched,
-    singularityBeat: matched.impactDuration, // Backward-compatible alias
+    singularityBeat: matched.impactDuration,
     recentTxUsd: txUsd,
     recentTxBtc: txBtc,
     hasRecentTx: Boolean(latestTx),
