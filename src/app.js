@@ -7,7 +7,7 @@ import {
   generateChartSvg,
   parseGiftParams,
   validateBitcoinAddress,
-} from './bitcoin.js?v=20261225a';
+} from './bitcoin.js?v=20261225b';
 import { renderQrSvg } from './qr.js';
 import {
   formatShortAddress,
@@ -82,6 +82,7 @@ const els = {
   btnSkipIntro: $('btn-skip-intro'),
   btnGotoCreator: $('btn-goto-creator'),
   sealStage: $('seal-stage'),
+  sealCard: $('seal-card'),
   sealKicker: $('seal-kicker'),
   sealYear: $('seal-year'),
   sealRecipient: $('seal-recipient'),
@@ -124,6 +125,8 @@ const state = {
   giftUrl: '',
   fetchCache: new Map(),
   unsealed: false,
+  sealReady: false,
+  sealCharging: false,
   particleBurstFn: null,
   modalQrUrl: '',
   toastTimer: null,
@@ -757,8 +760,33 @@ function populateVault(model, theme, warnings = [], giftUrl = '') {
   }
 }
 
+function setSealPhase(phase, statusText) {
+  const isSyncing = phase === 'syncing';
+  const isReady = phase === 'ready';
+  const isIgniting = phase === 'igniting';
+
+  state.sealCharging = isSyncing;
+  state.sealReady = isReady;
+
+  els.sealCard.classList.toggle('is-syncing', isSyncing);
+  els.sealCard.classList.toggle('is-armed', isReady);
+  els.sealCard.classList.toggle('is-opening', isIgniting);
+
+  els.btnUnseal.classList.toggle('is-syncing', isSyncing);
+  els.btnUnseal.classList.toggle('is-ready', isReady);
+  els.btnUnseal.classList.toggle('is-igniting', isIgniting);
+
+  els.btnUnseal.disabled = !isReady;
+  els.btnUnseal.setAttribute('aria-busy', String(isSyncing));
+  els.sealCtaLabel.textContent = isSyncing ? 'SYNCING' : (isIgniting ? 'OPENING' : 'OPEN');
+  if (statusText !== undefined) {
+    els.sealSyncStatus.textContent = statusText;
+  }
+}
+
 async function revealVault({ skipAnimation = false } = {}) {
   if (state.unsealed && !skipAnimation) return;
+  if (!skipAnimation && !state.sealReady) return;
   state.unsealed = true;
   els.btnSkipIntro.hidden = true;
 
@@ -766,7 +794,10 @@ async function revealVault({ skipAnimation = false } = {}) {
   const veil = els.lightVeil;
 
   if (!reduceMotion) {
+    // Suspenseful compression & ignition flare before the veil parts
+    setSealPhase('igniting', 'Unlocking gift…');
     if (state.particleBurstFn) state.particleBurstFn();
+    await new Promise((r) => setTimeout(r, 340));
     veil.classList.add('active');
     requestAnimationFrame(() => veil.classList.add('ignite'));
     await new Promise((r) => setTimeout(r, 380));
@@ -786,7 +817,7 @@ async function revealVault({ skipAnimation = false } = {}) {
   }
 
   if (state.model) {
-    animateBtcCounter(state.model.totalBalanceSats, reduceMotion ? 0 : 1550);
+    animateBtcCounter(state.model.totalBalanceSats, reduceMotion ? 0 : 1950);
   } else {
     els.vaultBtcAmount.textContent = '…';
   }
@@ -801,7 +832,7 @@ async function openGiftMode(params) {
   state.selectedThemeId = theme.id;
   state.theme = theme;
   applyThemeToDocument(theme);
-  document.title = `${params.name} · ${theme.themeName} ${theme.year} — my.cift · M Y C ¹⁵`;
+  document.title = `${params.name} · ${theme.themeName} ${theme.year} — my.cift`;
 
   els.creatorView.hidden = true;
   els.giftView.hidden = false;
@@ -813,7 +844,6 @@ async function openGiftMode(params) {
   els.sealYear.textContent = theme.cinematicYear;
   els.sealRecipient.textContent = params.name;
   els.sealSymbol.textContent = theme.sealSymbol;
-  els.sealCtaLabel.textContent = 'OPEN';
 
   if (params.message) {
     els.sealMessage.hidden = false;
@@ -824,7 +854,7 @@ async function openGiftMode(params) {
 
   const addrCheck = validateBitcoinAddress(params.address);
   if (!addrCheck.valid) {
-    els.sealSyncStatus.textContent = addrCheck.error;
+    setSealPhase('ready', addrCheck.error);
     setBanner(els.giftErrorBanner, addrCheck.error, 'status-error');
     els.vaultStage.hidden = false;
     els.sealStage.hidden = true;
@@ -840,11 +870,31 @@ async function openGiftMode(params) {
     message: params.message,
   });
 
-  els.sealSyncStatus.textContent = 'Syncing…';
+  // Lock the medallion while syncing & hold a brief suspenseful beat before arming.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const startedAt = performance.now();
+  const minSuspenseMs = reduceMotion ? 0 : 1100;
+  setSealPhase('syncing', 'Verifying on-chain…');
   setBanner(els.giftErrorBanner, '');
   setBanner(els.giftWarningBanner, '');
 
   const seq = ++state.loadSeq;
+  let armed = false;
+
+  const armSeal = async (readyMessage = 'Verified · Tap to open') => {
+    if (armed) return;
+    armed = true;
+    const waitMs = Math.max(0, minSuspenseMs - (performance.now() - startedAt));
+    if (waitMs > 0) {
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
+    if (seq !== state.loadSeq || state.mode !== 'gift' || state.unsealed) return;
+    setSealPhase('ready', readyMessage);
+    if (!reduceMotion && state.particleBurstFn) {
+      state.particleBurstFn({ gentle: true });
+    }
+  };
+
   const applyGiftSnap = (snap, animateIfOpen) => {
     if (seq !== state.loadSeq || state.mode !== 'gift') return;
     const model = buildReceiptModel({
@@ -862,9 +912,9 @@ async function openGiftMode(params) {
     populateVault(model, theme, snap.warnings, giftUrl);
     updateReceiptSurfaces(model, theme, giftUrl);
     updateSaveButtonStates();
-    els.sealSyncStatus.textContent = 'Ready';
+    armSeal('Verified · Tap to open');
     if (state.unsealed && animateIfOpen && !hadModel) {
-      animateBtcCounter(model.totalBalanceSats, 900);
+      animateBtcCounter(model.totalBalanceSats, 1100);
     } else if (state.unsealed) {
       els.vaultBtcAmount.textContent = model.totalBalanceBtcFormatted;
     }
@@ -876,6 +926,7 @@ async function openGiftMode(params) {
     });
     applyGiftSnap(snap, true);
   } catch (err) {
+    if (seq !== state.loadSeq || state.mode !== 'gift') return;
     const fallback = buildReceiptModel({
       address: addrCheck.address,
       name: params.name,
@@ -889,7 +940,7 @@ async function openGiftMode(params) {
     populateVault(fallback, theme, [], giftUrl);
     updateReceiptSurfaces(fallback, theme, giftUrl);
     updateSaveButtonStates();
-    els.sealSyncStatus.textContent = 'Tap to open (live network unavailable)';
+    armSeal('Tap to open (offline)');
     setBanner(els.giftErrorBanner, err.message || 'ไม่สามารถดึงข้อมูลบล็อกเชนได้', 'status-error');
   }
 }
@@ -976,24 +1027,24 @@ function initAmbientCanvas() {
     });
   }
 
-  state.particleBurstFn = () => {
+  state.particleBurstFn = ({ gentle = false } = {}) => {
     const cx = width / 2;
     const cy = height / 2;
     const style = state.theme.particleStyle;
-    const burstCount = style === 'confetti' ? 68 : 48;
+    const burstCount = gentle ? 24 : (style === 'confetti' ? 68 : 48);
     for (let i = 0; i < burstCount; i++) {
       const angle = (Math.PI * 2 * i) / burstCount + (Math.random() - 0.5) * 0.3;
-      const speed = 2.4 + Math.random() * 6.4;
+      const speed = gentle ? (1.4 + Math.random() * 2.6) : (2.4 + Math.random() * 6.4);
       sparks.push({
         x: cx,
         y: cy,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - (style === 'confetti' ? 2.2 : 0),
-        r: 1.4 + Math.random() * 2.8,
+        vy: Math.sin(angle) * speed - (style === 'confetti' && !gentle ? 2.2 : 0),
+        r: gentle ? (1.1 + Math.random() * 1.8) : (1.4 + Math.random() * 2.8),
         angle: Math.random() * Math.PI * 2,
         spin: (Math.random() - 0.5) * 0.22,
         life: 1,
-        isRibbon: style === 'confetti',
+        isRibbon: style === 'confetti' && !gentle,
         toneIdx: i % 3,
       });
     }
@@ -1011,8 +1062,23 @@ function initAmbientCanvas() {
         ? (state.theme.palette.swatch || ['#e6cf9e', '#d8bc82', '#ffffff'])
         : ['#b8954f', '#22394a', '#a9866f'];
 
+      const cx = width / 2;
+      const cy = height / 2;
       for (const m of motes) {
-        if (style === 'snow') {
+        if (state.sealCharging) {
+          // Subtle inward magnetic pull toward the charging medallion
+          const dx = cx - m.x;
+          const dy = cy - m.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          m.x += (dx / dist) * 0.85;
+          m.y += (dy / dist) * 0.85;
+          if (dist < 42) {
+            const edgeAngle = Math.random() * Math.PI * 2;
+            const radius = Math.max(width, height) * 0.52;
+            m.x = cx + Math.cos(edgeAngle) * radius;
+            m.y = cy + Math.sin(edgeAngle) * radius;
+          }
+        } else if (style === 'snow') {
           m.y += m.speed * 0.9;
           m.x += Math.sin(ts * 0.001 + m.phase) * 0.45;
         } else if (style === 'confetti') {
@@ -1255,6 +1321,14 @@ function bindEvents() {
     els.vaultStage.hidden = true;
     els.sealStage.hidden = false;
     els.btnSkipIntro.hidden = false;
+    setSealPhase('syncing', 'Verifying on-chain…');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => {
+      if (state.mode === 'gift' && !state.unsealed) {
+        setSealPhase('ready', 'Verified · Tap to open');
+        if (!reduceMotion && state.particleBurstFn) state.particleBurstFn({ gentle: true });
+      }
+    }, reduceMotion ? 0 : 900);
   });
   els.btnGotoCreator.addEventListener('click', () => {
     const prefill = state.model
