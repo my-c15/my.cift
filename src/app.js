@@ -7,10 +7,10 @@ import {
   generateChartSvg,
   parseGiftParams,
   validateBitcoinAddress,
-} from './bitcoin.js?v=20261225g';
-import { CinemaAudio } from './cinema/audio.js?v=20261225g';
-import { CinemaEngine } from './cinema/engine.js?v=20261225g';
-import { resolveGiftTier } from './cinema/tiers.js?v=20261225g';
+} from './bitcoin.js?v=20261225h';
+import { CinemaAudio } from './cinema/audio.js?v=20261225h';
+import { CinemaEngine } from './cinema/engine.js?v=20261225h';
+import { resolveGiftTier } from './cinema/tiers.js?v=20261225h';
 import { renderQrSvg } from './qr.js';
 import {
   formatShortAddress,
@@ -78,7 +78,6 @@ const els = {
 
   // QR Modal
   qrModal: $('qr-modal'),
-  qrModalKicker: $('qr-modal-kicker'),
   qrModalTitle: $('qr-modal-title'),
   qrModalSvg: $('qr-modal-svg'),
   qrModalUrl: $('qr-modal-url'),
@@ -94,17 +93,13 @@ const els = {
   sealStage: $('seal-stage'),
   sealCard: $('seal-card'),
   seal3dSlot: $('seal-3d-slot'),
-  sealKicker: $('seal-kicker'),
   sealYear: $('seal-year'),
   sealRecipient: $('seal-recipient'),
   sealMessage: $('seal-message'),
-  sealSymbol: $('seal-symbol'),
-  sealCtaLabel: $('seal-cta-label'),
   sealSyncStatus: $('seal-sync-status'),
   btnUnseal: $('btn-unseal'),
 
   vaultStage: $('vault-stage'),
-  vaultHeadline: $('vault-headline'),
   vaultYearDisplay: $('vault-year-display'),
   vaultRecipientBadge: $('vault-recipient-badge'),
   vaultMessage: $('vault-message'),
@@ -125,7 +120,6 @@ const els = {
   btnCopyAddress: $('btn-copy-address'),
   btnCopyGiftUrl: $('btn-copy-gift-url'),
   btnReplay: $('btn-replay'),
-  vaultSignature: $('vault-signature'),
 };
 
 const state = {
@@ -155,7 +149,7 @@ function ensureCinemaEngine() {
     return null;
   }
   const engine = new CinemaEngine(els.cinemaCanvas, {
-    modelUrl: './assets/models/vault_medallion.glb?v=20261225g',
+    modelUrl: './assets/models/vault_medallion.glb?v=20261225h',
   });
   if (!engine.supported) {
     document.documentElement.classList.add('no-webgl');
@@ -199,11 +193,23 @@ function hideTierHud({ immediate = false } = {}) {
   }, 400);
 }
 
+function iconSvg(id, cls = 'ic') {
+  return `<svg class="${cls}" aria-hidden="true"><use href="#${id}" /></svg>`;
+}
+
+function setButtonIcon(el, iconId) {
+  if (!el) return;
+  el.innerHTML = iconSvg(iconId);
+}
+
 function updateSoundToggleUi() {
   if (!els.btnSoundToggle) return;
   const muted = state.audio.isMuted();
-  els.btnSoundToggle.textContent = muted ? 'Muted' : 'Sound On';
+  setButtonIcon(els.btnSoundToggle, muted ? 'ic-volume-off' : 'ic-volume');
+  els.btnSoundToggle.classList.toggle('is-muted', muted);
   els.btnSoundToggle.setAttribute('aria-pressed', String(!muted));
+  els.btnSoundToggle.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
+  els.btnSoundToggle.title = muted ? 'Muted' : 'Sound On';
 }
 
 function getSavedAppearance() {
@@ -243,14 +249,14 @@ function applyAppearance(mode, { persist = true } = {}) {
   }
 }
 
-function showToast(text) {
-  if (!text) return;
-  els.actionToast.textContent = text;
+function showToast(iconId = 'ic-check', ariaText = 'Done') {
+  els.actionToast.innerHTML = iconSvg(iconId.startsWith('ic-') ? iconId : 'ic-check');
+  els.actionToast.setAttribute('aria-label', ariaText);
   els.actionToast.hidden = false;
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => {
     els.actionToast.hidden = true;
-  }, 2400);
+  }, 1600);
 }
 
 function escapeHtml(str) {
@@ -297,7 +303,7 @@ function setBanner(el, text, variant = '') {
   el.className = `status-banner ${variant}`.trim();
 }
 
-async function copyText(text, buttonEl, doneLabel = 'Copied!') {
+async function copyText(text, buttonEl) {
   if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
@@ -312,19 +318,18 @@ async function copyText(text, buttonEl, doneLabel = 'Copied!') {
     ta.remove();
   }
   if (buttonEl) {
-    const prev = buttonEl.textContent;
-    buttonEl.textContent = doneLabel;
+    const prevHtml = buttonEl.innerHTML;
+    setButtonIcon(buttonEl, 'ic-check');
     setTimeout(() => {
-      buttonEl.textContent = prev;
-    }, 1800);
+      buttonEl.innerHTML = prevHtml;
+    }, 1500);
   }
-  showToast(doneLabel);
+  showToast('ic-check', 'Copied');
 }
 
-function openQrModal({ title, kicker, url }) {
+function openQrModal({ title, url }) {
   if (!url) return;
   state.modalQrUrl = url;
-  els.qrModalKicker.textContent = kicker || 'MY.CIFT GIFT LINK';
   els.qrModalTitle.textContent = title || 'Bitcoin Gift';
   els.qrModalSvg.innerHTML = renderQrSvg(url, { margin: 3 });
   els.qrModalUrl.textContent = url;
@@ -345,12 +350,12 @@ function closeQrModal() {
 function updateSaveButtonStates() {
   const { addrCheck } = getCreatorFormValues();
   const creatorSaved = addrCheck.valid && isWalletSavedOnDevice(addrCheck.address);
-  els.btnCreatorSave.textContent = creatorSaved ? 'Saved ✓' : 'Save on Device';
+  setButtonIcon(els.btnCreatorSave, creatorSaved ? 'ic-bookmark-fill' : 'ic-bookmark');
   els.btnCreatorSave.classList.toggle('is-saved', creatorSaved);
 
   const giftAddr = state.model?.address || '';
   const giftSaved = Boolean(giftAddr) && isWalletSavedOnDevice(giftAddr);
-  els.btnGiftSave.textContent = giftSaved ? 'Saved ✓' : 'Save on Device';
+  setButtonIcon(els.btnGiftSave, giftSaved ? 'ic-bookmark-fill' : 'ic-bookmark');
   els.btnGiftSave.classList.toggle('is-saved', giftSaved);
 }
 
@@ -374,7 +379,8 @@ function renderSavedWalletsList() {
 
     const badge = document.createElement('span');
     badge.className = 'saved-wallet-badge';
-    badge.textContent = `${theme.shortLabel} ${w.year}`;
+    badge.textContent = String(w.year);
+    badge.title = `${theme.shortLabel} ${w.year}`;
 
     top.append(nameEl, badge);
 
@@ -386,70 +392,46 @@ function renderSavedWalletsList() {
     const actions = document.createElement('div');
     actions.className = 'saved-wallet-actions';
 
-    const btnLoad = document.createElement('button');
-    btnLoad.type = 'button';
-    btnLoad.className = 'saved-mini-btn primary';
-    btnLoad.textContent = 'Load';
-    btnLoad.addEventListener('click', () => {
-      openCreatorMode({
-        address: w.address,
-        name: w.name,
-        year: w.year,
-        themeId: w.theme,
-        message: w.message,
-      });
-      fetchAndRenderCreator();
-    });
+    const makeMini = (cls, iconId, label, onClick) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `saved-mini-btn ${cls}`.trim();
+      b.setAttribute('aria-label', label);
+      b.title = label;
+      b.innerHTML = iconSvg(iconId);
+      b.addEventListener('click', () => onClick(b));
+      return b;
+    };
 
-    const btnOpen = document.createElement('button');
-    btnOpen.type = 'button';
-    btnOpen.className = 'saved-mini-btn';
-    btnOpen.textContent = 'Open';
-    btnOpen.addEventListener('click', () => {
-      const url = buildGiftUrl(getBaseUrl(), w);
-      window.location.hash = url.split('#')[1];
-    });
+    actions.append(
+      makeMini('primary', 'ic-load', 'Load into studio', () => {
+        openCreatorMode({ address: w.address, name: w.name, year: w.year, themeId: w.theme, message: w.message });
+        fetchAndRenderCreator();
+      }),
+      makeMini('', 'ic-play', 'Open reveal', () => {
+        const url = buildGiftUrl(getBaseUrl(), w);
+        window.location.hash = url.split('#')[1];
+      }),
+      makeMini('', 'ic-link', 'Copy gift link', (btn) => {
+        copyText(buildGiftUrl(getBaseUrl(), w), btn);
+      }),
+      makeMini('', 'ic-qr', 'Show QR code', () => {
+        openQrModal({ title: w.name, url: buildGiftUrl(getBaseUrl(), w) });
+      }),
+      makeMini('remove', 'ic-x', `Remove ${w.name}`, () => {
+        removeWalletFromDevice(w.address);
+        renderSavedWalletsList();
+        updateSaveButtonStates();
+      }),
+    );
 
-    const btnCopy = document.createElement('button');
-    btnCopy.type = 'button';
-    btnCopy.className = 'saved-mini-btn';
-    btnCopy.textContent = 'Link';
-    btnCopy.addEventListener('click', () => {
-      const url = buildGiftUrl(getBaseUrl(), w);
-      copyText(url, btnCopy, 'Copied');
-    });
-
-    const btnQr = document.createElement('button');
-    btnQr.type = 'button';
-    btnQr.className = 'saved-mini-btn';
-    btnQr.textContent = 'QR';
-    btnQr.addEventListener('click', () => {
-      openQrModal({
-        title: w.name,
-        kicker: `M Y C ¹⁵ · ${theme.shortLabel.toUpperCase()} ${w.year} · MY.CIFT`,
-        url: buildGiftUrl(getBaseUrl(), w),
-      });
-    });
-
-    const btnRemove = document.createElement('button');
-    btnRemove.type = 'button';
-    btnRemove.className = 'saved-mini-btn remove';
-    btnRemove.setAttribute('aria-label', `Remove ${w.name}`);
-    btnRemove.textContent = '×';
-    btnRemove.addEventListener('click', () => {
-      removeWalletFromDevice(w.address);
-      renderSavedWalletsList();
-      updateSaveButtonStates();
-    });
-
-    actions.append(btnLoad, btnOpen, btnCopy, btnQr, btnRemove);
     card.append(top, addrEl, actions);
     els.savedWalletsList.appendChild(card);
   }
 }
 
 /* =========================================================
-   THEME PICKER (Updates dynamically with Year: 2026 vs 2027)
+   THEME PICKER (Icon-Only Pills with Colored Gem Dot)
    ========================================================= */
 function renderThemePicker(year) {
   const editions = listThemesForYear(year);
@@ -461,6 +443,7 @@ function renderThemePicker(year) {
     btn.className = 'theme-card';
     btn.setAttribute('role', 'radio');
     btn.setAttribute('aria-checked', String(ed.id === state.selectedThemeId));
+    btn.setAttribute('aria-label', `${ed.themeName} ${ed.year}`);
     btn.dataset.themeId = ed.id;
     btn.title = `${ed.themeName} · ${ed.editionName}`;
 
@@ -468,10 +451,10 @@ function renderThemePicker(year) {
     dot.className = 'theme-dot';
     dot.style.backgroundColor = (ed.palette.swatch && ed.palette.swatch[1]) || ed.palette.accent;
 
-    const label = document.createElement('span');
-    label.textContent = ed.shortLabel;
+    const icWrap = document.createElement('span');
+    icWrap.innerHTML = iconSvg(`ic-theme-${ed.id}`);
 
-    btn.append(dot, label);
+    btn.append(dot, icWrap.firstElementChild);
     btn.addEventListener('click', () => {
       state.selectedThemeId = ed.id;
       renderThemePicker(getSelectedCreatorYear());
@@ -622,7 +605,7 @@ function renderCreatorPlaceholder() {
   applyThemeToDocument(theme);
 
   els.activeEditionTag.textContent = `${theme.year} · ${theme.editionName}`;
-  els.previewMeta.textContent = `${theme.shortLabel} ${theme.year}`;
+  els.previewMeta.textContent = String(theme.year);
 
   const sampleAddress = addrCheck.valid ? addrCheck.address : '';
   const giftUrl = sampleAddress
@@ -665,6 +648,7 @@ function renderCreatorPlaceholder() {
 async function fetchAndRenderCreator({ force = false } = {}) {
   const { addrCheck, address, name, year, themeId, message } = getCreatorFormValues();
   if (!addrCheck.valid) {
+    els.addressHint.hidden = false;
     els.addressHint.textContent = addrCheck.error;
     els.addressHint.classList.add('error');
     setBanner(els.creatorStatus, addrCheck.error, 'status-error');
@@ -672,7 +656,8 @@ async function fetchAndRenderCreator({ force = false } = {}) {
     return false;
   }
 
-  els.addressHint.textContent = 'Public address only';
+  els.addressHint.hidden = true;
+  els.addressHint.textContent = '';
   els.addressHint.classList.remove('error');
 
   const theme = resolveTheme(themeId, year);
@@ -681,7 +666,7 @@ async function fetchAndRenderCreator({ force = false } = {}) {
 
   els.btnFetchPreview.disabled = true;
   els.btnCreatorPrint.disabled = true;
-  setBanner(els.creatorStatus, 'กำลังดึงยอดคงเหลือและกราฟราคาจากบล็อกเชน...');
+  setBanner(els.creatorStatus, '…');
 
   const seq = ++state.loadSeq;
   const applyCreatorSnap = (snap, isFinal) => {
@@ -706,14 +691,14 @@ async function fetchAndRenderCreator({ force = false } = {}) {
     if (!isFinal) {
       setBanner(
         els.creatorStatus,
-        `ยอดคงเหลือ ${model.totalBalanceBtcFormatted} BTC (${model.totalUsdFormatted}) · กำลังอัปเดตกราฟ…`,
+        `${model.totalBalanceBtcFormatted} BTC · ${model.totalUsdFormatted} · …`,
       );
     } else if (snap.warnings.length > 0) {
-      setBanner(els.creatorStatus, `โหลดสำเร็จ (${snap.warnings.join(' · ')})`, 'status-warn');
+      setBanner(els.creatorStatus, `${model.totalBalanceBtcFormatted} BTC · ${model.totalUsdFormatted}`, 'status-warn');
     } else {
       setBanner(
         els.creatorStatus,
-        `พร้อมพิมพ์แล้ว · ยอดคงเหลือ ${model.totalBalanceBtcFormatted} BTC (${model.totalUsdFormatted})`,
+        `${model.totalBalanceBtcFormatted} BTC · ${model.totalUsdFormatted}`,
       );
     }
   };
@@ -759,10 +744,8 @@ function animateBtcCounter(targetSats, durationMs = 1500) {
 }
 
 function populateVault(model, theme, warnings = [], giftUrl = '') {
-  els.vaultHeadline.textContent = theme.cinematicHeadline;
   els.vaultYearDisplay.textContent = theme.cinematicYear;
   els.vaultRecipientBadge.textContent = model.name;
-  els.vaultSignature.textContent = theme.signature;
 
   if (model.message) {
     els.vaultMessage.hidden = false;
@@ -788,9 +771,10 @@ function populateVault(model, theme, warnings = [], giftUrl = '') {
   els.vaultQrWrap.innerHTML = model.address ? renderQrSvg(resolvedUrl, { margin: 2 }) : '';
   els.btnViewMempool.href = `https://mempool.space/address/${encodeURIComponent(model.address)}`;
   const tier = resolveGiftTier(model);
-  els.vaultTxCount.textContent = model.recentActivity.length > 0
-    ? `TIER ${tier.roman} · ${tier.name.toUpperCase()} · ${model.recentActivity.length} LATEST`
-    : 'NO TXS';
+  els.vaultTxCount.title = `Tier ${tier.roman} · ${tier.name}`;
+  els.vaultTxCount.innerHTML = model.recentActivity.length > 0
+    ? Array.from({ length: tier.stars }, () => iconSvg('ic-star', 'vault-tier-star')).join('')
+    : '';
 
   els.vaultActivityList.innerHTML = '';
   if (model.recentActivity.length === 0) {
@@ -854,9 +838,7 @@ function setSealPhase(phase, statusText) {
 
   els.btnUnseal.disabled = !isReady;
   els.btnUnseal.setAttribute('aria-busy', String(isSyncing));
-  els.sealCtaLabel.textContent = isSyncing
-    ? 'Verifying on-chain…'
-    : (isIgniting ? 'Unlocking…' : 'Open Gift');
+  els.btnUnseal.setAttribute('aria-label', isSyncing ? 'Verifying on-chain' : (isIgniting ? 'Unlocking gift' : 'Open Gift'));
   if (statusText !== undefined) {
     els.sealSyncStatus.textContent = statusText;
   }
@@ -954,10 +936,8 @@ async function openGiftMode(params) {
     cinema.resize();
   }
 
-  els.sealKicker.textContent = theme.editionLabel;
   els.sealYear.textContent = theme.cinematicYear;
   els.sealRecipient.textContent = params.name;
-  els.sealSymbol.textContent = theme.sealSymbol;
 
   if (params.message) {
     els.sealMessage.hidden = false;
@@ -1346,36 +1326,27 @@ function bindEvents() {
     const url = buildGiftUrl(getBaseUrl(), { address, name, year, theme: themeId, message });
     els.shareBox.hidden = false;
     els.shareUrlOutput.value = url;
-    copyText(url, els.btnCopyLink, 'คัดลอกลิงก์แล้ว!');
+    copyText(url, els.btnCopyLink);
   };
 
   els.btnCopyLink.addEventListener('click', handleCopyCreatorLink);
   els.btnCopyLinkInline.addEventListener('click', () => {
-    copyText(els.shareUrlOutput.value, els.btnCopyLinkInline, 'Copied');
+    copyText(els.shareUrlOutput.value, els.btnCopyLinkInline);
   });
 
   els.btnCreatorQr.addEventListener('click', () => {
-    const { addrCheck, name, year, themeId } = getCreatorFormValues();
+    const { addrCheck, name } = getCreatorFormValues();
     if (!addrCheck.valid || !els.shareUrlOutput.value) return;
-    const theme = resolveTheme(themeId, year);
-    openQrModal({
-      title: name,
-      kicker: `M Y C ¹⁵ · ${theme.shortLabel.toUpperCase()} ${year} · MY.CIFT`,
-      url: els.shareUrlOutput.value,
-    });
+    openQrModal({ title: name, url: els.shareUrlOutput.value });
   });
 
   els.btnVaultQr.addEventListener('click', () => {
     if (!state.giftUrl || !state.model) return;
-    openQrModal({
-      title: state.model.name,
-      kicker: `M Y C ¹⁵ · ${state.theme.shortLabel.toUpperCase()} ${state.theme.year} · MY.CIFT`,
-      url: state.giftUrl,
-    });
+    openQrModal({ title: state.model.name, url: state.giftUrl });
   });
 
   els.btnQrModalCopy.addEventListener('click', () => {
-    copyText(state.modalQrUrl, els.btnQrModalCopy, 'Copied Gift Link!');
+    copyText(state.modalQrUrl, els.btnQrModalCopy);
   });
   els.btnQrModalClose.addEventListener('click', closeQrModal);
   els.btnQrModalDone.addEventListener('click', closeQrModal);
@@ -1397,8 +1368,7 @@ function bindEvents() {
     }
     renderSavedWalletsList();
     updateSaveButtonStates();
-    showToast(`บันทึก "${res.saved.name}" ไว้บนเครื่องนี้แล้ว`);
-    setBanner(els.creatorStatus, `บันทึก "${res.saved.name}" ไว้บนเครื่องนี้แล้ว (localStorage)`);
+    showToast('ic-bookmark-fill', 'Saved on device');
   });
 
   for (const btn of document.querySelectorAll('[data-set-appearance]')) {
@@ -1412,7 +1382,7 @@ function bindEvents() {
   els.btnSoundToggle.addEventListener('click', () => {
     state.audio.setMuted(!state.audio.isMuted());
     updateSoundToggleUi();
-    showToast(state.audio.isMuted() ? 'Sound muted' : 'Cinematic sound enabled');
+    showToast(state.audio.isMuted() ? 'ic-volume-off' : 'ic-volume', state.audio.isMuted() ? 'Muted' : 'Sound on');
   });
   els.btnSkipIntro.addEventListener('click', () => revealVault({ skipAnimation: true }));
   els.btnCutsceneSkip?.addEventListener('click', () => revealVault({ skipAnimation: true }));
@@ -1432,21 +1402,13 @@ function bindEvents() {
     }
     renderSavedWalletsList();
     updateSaveButtonStates();
-    showToast('Saved wallet to this device');
-    const prev = els.btnGiftSave.textContent;
-    els.btnGiftSave.textContent = 'Saved on This Device ✓';
-    setTimeout(() => {
-      if (els.btnGiftSave.textContent === 'Saved on This Device ✓') {
-        els.btnGiftSave.textContent = prev;
-      }
-      updateSaveButtonStates();
-    }, 1800);
+    showToast('ic-bookmark-fill', 'Saved on device');
   });
   els.btnCopyAddress.addEventListener('click', () => {
-    if (state.model) copyText(state.model.address, els.btnCopyAddress, 'Address Copied');
+    if (state.model) copyText(state.model.address, els.btnCopyAddress);
   });
   els.btnCopyGiftUrl.addEventListener('click', () => {
-    copyText(state.giftUrl || window.location.href, els.btnCopyGiftUrl, 'Link Copied');
+    copyText(state.giftUrl || window.location.href, els.btnCopyGiftUrl);
   });
   els.btnReplay.addEventListener('click', () => {
     state.unsealed = false;

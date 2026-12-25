@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Space+Grotesk:wght@700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261225g" />
+  <link rel="stylesheet" href="./styles.css?v=20261225h" />
   <style id="dynamic-print-page"></style>
   <script type="importmap">
     {
@@ -27,28 +27,197 @@
 </head>
 
 <body>
+  <!-- Geometric Vector SVG Icon Sprite (Zero Emoji, Zero External CDN) -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+      </symbol>
+      <symbol id="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+      </symbol>
+      <symbol id="ic-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
+      </symbol>
+      <symbol id="ic-volume-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <line x1="22" y1="9" x2="16" y2="15" />
+        <line x1="16" y1="9" x2="22" y2="15" />
+      </symbol>
+      <symbol id="ic-skip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="5 4 15 12 5 20 5 4" />
+        <line x1="19" y1="5" x2="19" y2="19" />
+      </symbol>
+      <symbol id="ic-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="4" y1="21" x2="4" y2="14" />
+        <line x1="4" y1="10" x2="4" y2="3" />
+        <line x1="12" y1="21" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12" y2="3" />
+        <line x1="20" y1="21" x2="20" y2="16" />
+        <line x1="20" y1="12" x2="20" y2="3" />
+        <line x1="2" y1="14" x2="6" y2="14" />
+        <line x1="10" y1="8" x2="14" y2="8" />
+        <line x1="18" y1="16" x2="22" y2="16" />
+      </symbol>
+      <symbol id="ic-star" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <path d="M12 1.8l2.55 7.65L22.2 12l-7.65 2.55L12 22.2l-2.55-7.65L1.8 12l7.65-2.55L12 1.8z" />
+      </symbol>
+      <symbol id="ic-unlock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="11" width="16" height="10" rx="2.5" />
+        <path d="M8 11V7a4 4 0 0 1 7.6-1.7" />
+      </symbol>
+      <symbol id="ic-loader" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M21 12a9 9 0 1 1-6.22-8.56" />
+      </symbol>
+      <symbol id="ic-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <polyline points="21 3 21 9 15 9" />
+      </symbol>
+      <symbol id="ic-printer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 6 2 18 2 18 9" />
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+        <rect x="6" y="14" width="12" height="8" rx="1" />
+      </symbol>
+      <symbol id="ic-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="6 4 20 12 6 20 6 4" />
+      </symbol>
+      <symbol id="ic-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      </symbol>
+      <symbol id="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="9" width="13" height="13" rx="2.5" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </symbol>
+      <symbol id="ic-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+      </symbol>
+      <symbol id="ic-bookmark-fill" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+      </symbol>
+      <symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12" />
+      </symbol>
+      <symbol id="ic-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </symbol>
+      <symbol id="ic-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+        <polyline points="15 3 21 3 21 9" />
+        <line x1="10" y1="14" x2="21" y2="3" />
+      </symbol>
+      <symbol id="ic-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="1 4 1 10 7 10" />
+        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+      </symbol>
+      <symbol id="ic-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" />
+        <path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 20h2" />
+      </symbol>
+      <symbol id="ic-load" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </symbol>
+      <symbol id="ic-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="7.5" cy="15.5" r="4.5" />
+        <path d="M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3" />
+      </symbol>
+      <symbol id="ic-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </symbol>
+      <symbol id="ic-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2.5" />
+        <line x1="16" y1="2" x2="16" y2="6" />
+        <line x1="8" y1="2" x2="8" y2="6" />
+        <line x1="3" y1="10" x2="21" y2="10" />
+      </symbol>
+      <symbol id="ic-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+      </symbol>
+      <symbol id="ic-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="2.5" />
+        <path d="M16 12h.01" stroke-width="2.6" />
+        <path d="M2 10h20" />
+      </symbol>
+      <symbol id="ic-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+        <polyline points="16 7 22 7 22 13" />
+      </symbol>
+      <symbol id="ic-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+      </symbol>
+      <symbol id="ic-receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 3v18l2.5-1.5L10 21l2-1.5L14 21l2.5-1.5L19 21V3l-2.5 1.5L14 3l-2 1.5L10 3 7.5 4.5 5 3z" />
+        <line x1="8" y1="9" x2="16" y2="9" />
+        <line x1="8" y1="13" x2="14" y2="13" />
+      </symbol>
+      <symbol id="ic-btc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 5h5.2a3.3 3.3 0 0 1 0 6.6H9V5z" />
+        <path d="M9 11.6h6a3.5 3.5 0 0 1 0 7H9v-7z" />
+        <path d="M11 2.5V5M14.5 2.5V5M11 18.6V21.5M14.5 18.6V21.5" />
+      </symbol>
+      <!-- Theme Vector Icons -->
+      <symbol id="ic-theme-newyear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.5l2.2 6.8L21 11.5l-6.8 2.2L12 20.5l-2.2-6.8L3 11.5l6.8-2.2L12 2.5z" />
+      </symbol>
+      <symbol id="ic-theme-christmas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="2" x2="12" y2="22" />
+        <line x1="4.93" y1="6.5" x2="19.07" y2="17.5" />
+        <line x1="19.07" y1="6.5" x2="4.93" y2="17.5" />
+        <path d="M10 4l2 2 2-2M10 20l2-2 2 2" />
+      </symbol>
+      <symbol id="ic-theme-lunar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2v3M12 19v3" />
+        <ellipse cx="12" cy="12" rx="6.5" ry="7" />
+        <line x1="7" y1="8.5" x2="17" y2="8.5" />
+        <line x1="7" y1="15.5" x2="17" y2="15.5" />
+      </symbol>
+      <symbol id="ic-theme-birthday" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="8" width="18" height="4" rx="1" />
+        <path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+        <path d="M12 8a3 3 0 0 1-3-3 2 2 0 0 1 3-1.7A2 2 0 0 1 15 5a3 3 0 0 1-3 3z" />
+      </symbol>
+      <symbol id="ic-theme-archival" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+      </symbol>
+    </defs>
+  </svg>
+
   <canvas id="cinema-canvas" class="cinema-canvas screen-only" aria-hidden="true" hidden></canvas>
   <canvas id="ambient-canvas" class="screen-only" aria-hidden="true"></canvas>
 
-  <!-- 2.39:1 Gacha Cutscene Letterbox Bars + Rarity Ascension HUD -->
+  <!-- 2.39:1 Textless Cutscene Letterbox Bars + Vector Star Rarity HUD -->
   <div id="cutscene-chrome" class="cutscene-chrome screen-only" aria-hidden="true" hidden>
     <div class="letterbox-bar letterbox-top">
       <span class="letterbox-brand">my.cift<sup>15</sup></span>
-      <button type="button" class="letterbox-skip" id="btn-cutscene-skip">Skip ▸</button>
+      <button type="button" class="letterbox-skip icon-btn" id="btn-cutscene-skip" aria-label="Skip cutscene" title="Skip">
+        <svg class="ic"><use href="#ic-skip" /></svg>
+      </button>
     </div>
     <div class="letterbox-bar letterbox-bottom" id="tier-hud">
       <div class="tier-stars" id="tier-stars" aria-hidden="true">
-        <span class="tier-star">★</span>
-        <span class="tier-star">★</span>
-        <span class="tier-star">★</span>
-        <span class="tier-star">★</span>
-        <span class="tier-star">★</span>
+        <svg class="tier-star"><use href="#ic-star" /></svg>
+        <svg class="tier-star"><use href="#ic-star" /></svg>
+        <svg class="tier-star"><use href="#ic-star" /></svg>
+        <svg class="tier-star"><use href="#ic-star" /></svg>
+        <svg class="tier-star"><use href="#ic-star" /></svg>
       </div>
-      <div class="tier-label" id="tier-label">TIER I · SPARK</div>
+      <span class="sr-only" id="tier-label"></span>
     </div>
   </div>
 
-  <div id="action-toast" class="action-toast screen-only" role="status" aria-live="polite" hidden></div>
+  <div id="action-toast" class="action-toast screen-only" role="status" aria-live="polite" hidden>
+    <svg class="ic"><use href="#ic-check" /></svg>
+  </div>
 
   <div id="light-veil" class="light-veil screen-only" aria-hidden="true">
     <div class="veil-curtain veil-left"></div>
@@ -61,7 +230,7 @@
   </div>
 
   <!-- =========================================================
-       CREATOR / STUDIO VIEW
+       CREATOR / STUDIO VIEW (Textless Icon-Driven Minimal UI)
        ========================================================= -->
   <main id="creator-view" class="view screen-only" hidden>
     <header class="top-bar">
@@ -70,8 +239,12 @@
       </div>
       <div class="top-actions">
         <div class="mode-switch" role="group" aria-label="Appearance">
-          <button type="button" data-set-appearance="light">Light</button>
-          <button type="button" data-set-appearance="dark">Dark</button>
+          <button type="button" data-set-appearance="light" aria-label="Light mode" title="Light">
+            <svg class="ic"><use href="#ic-sun" /></svg>
+          </button>
+          <button type="button" data-set-appearance="dark" aria-label="Dark mode" title="Dark">
+            <svg class="ic"><use href="#ic-moon" /></svg>
+          </button>
         </div>
       </div>
     </header>
@@ -79,96 +252,109 @@
     <section id="saved-wallets-section" class="saved-section" aria-label="Saved Wallets on This Device" hidden>
       <div class="glass-card saved-card">
         <div class="saved-header">
-          <span class="saved-title">Saved on this device <span class="saved-count" id="saved-wallets-count">0</span></span>
-          <span class="saved-privacy-note">Local only</span>
+          <span class="saved-title" aria-label="Saved on device" title="Saved on this device">
+            <svg class="ic"><use href="#ic-bookmark-fill" /></svg>
+            <span class="saved-count" id="saved-wallets-count">0</span>
+          </span>
         </div>
         <div id="saved-wallets-list" class="saved-wallets-grid"></div>
       </div>
     </section>
 
     <section class="studio-grid">
-      <!-- Left: Minimal Composer -->
+      <!-- Left: Minimal Textless Icon Composer -->
       <div class="glass-card composer-card">
         <form id="gift-form" novalidate>
           <div class="field">
-            <div class="field-head-row">
-              <label for="input-address">Bitcoin Address</label>
-              <span class="field-meta" id="address-hint">Public address only</span>
+            <div class="input-icon-wrap">
+              <svg class="ic input-ic"><use href="#ic-key" /></svg>
+              <input
+                id="input-address"
+                name="address"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Public Bitcoin Address"
+                placeholder="bc1q… / 1… / 3…"
+                required
+              />
             </div>
-            <input
-              id="input-address"
-              name="address"
-              type="text"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="bc1q… / 1… / 3…"
-              required
-            />
+            <span class="field-meta" id="address-hint" hidden></span>
           </div>
 
           <div class="field-row">
             <div class="field">
-              <label for="input-name">Recipient</label>
-              <input
-                id="input-name"
-                name="name"
-                type="text"
-                maxlength="64"
-                placeholder="Satoshi's Vault"
-                value="My Wallet"
-              />
+              <div class="input-icon-wrap">
+                <svg class="ic input-ic"><use href="#ic-user" /></svg>
+                <input
+                  id="input-name"
+                  name="name"
+                  type="text"
+                  maxlength="64"
+                  aria-label="Recipient Name"
+                  placeholder="Satoshi's Vault"
+                  value="My Wallet"
+                />
+              </div>
             </div>
 
             <div class="field field-year">
-              <label for="input-year">Year</label>
-              <select id="input-year" name="year">
-                <option value="2027" selected>2027</option>
-                <option value="2026">2026</option>
-                <option value="2028">2028</option>
-                <option value="custom">Custom…</option>
-              </select>
+              <div class="input-icon-wrap">
+                <svg class="ic input-ic"><use href="#ic-calendar" /></svg>
+                <select id="input-year" name="year" aria-label="Edition Year">
+                  <option value="2027" selected>2027</option>
+                  <option value="2026">2026</option>
+                  <option value="2028">2028</option>
+                  <option value="custom">…</option>
+                </select>
+              </div>
             </div>
           </div>
 
           <div class="field" id="custom-year-field" hidden>
-            <label for="input-custom-year">Custom Year</label>
-            <input id="input-custom-year" type="number" min="2009" max="2199" placeholder="2027" />
-          </div>
-
-          <div class="field">
-            <div class="field-head-row">
-              <label>Theme</label>
-              <span class="active-edition-tag" id="active-edition-tag">2027 · Obsidian &amp; Molten Gold</span>
+            <div class="input-icon-wrap">
+              <svg class="ic input-ic"><use href="#ic-calendar" /></svg>
+              <input id="input-custom-year" type="number" min="2009" max="2199" aria-label="Custom Year" placeholder="2027" />
             </div>
-            <div id="theme-picker" class="theme-picker" role="radiogroup" aria-label="Gift Theme"></div>
           </div>
 
           <div class="field">
-            <label for="input-message">Note <span class="opt">(optional)</span></label>
-            <input
-              id="input-message"
-              name="message"
-              type="text"
-              maxlength="140"
-              placeholder="Short wish…"
-            />
+            <div id="theme-picker" class="theme-picker" role="radiogroup" aria-label="Gift Theme"></div>
+            <span class="sr-only" id="active-edition-tag"></span>
+          </div>
+
+          <div class="field">
+            <div class="input-icon-wrap">
+              <svg class="ic input-ic"><use href="#ic-note" /></svg>
+              <input
+                id="input-message"
+                name="message"
+                type="text"
+                maxlength="140"
+                aria-label="Personal Note"
+                placeholder="…"
+              />
+            </div>
           </div>
 
           <div id="creator-status" class="status-banner" hidden></div>
 
-          <div class="action-grid">
-            <button type="submit" class="btn btn-secondary" id="btn-fetch-preview">
-              <span class="btn-label">Refresh Balance</span>
+          <div class="icon-dock">
+            <button type="submit" class="btn btn-secondary icon-dock-btn" id="btn-fetch-preview" aria-label="Refresh Balance" title="Refresh Balance">
+              <svg class="ic"><use href="#ic-refresh" /></svg>
             </button>
-            <button type="button" class="btn btn-gold" id="btn-creator-print">
-              <span class="btn-label">Print 58mm</span>
+            <button type="button" class="btn btn-gold icon-dock-btn icon-dock-primary" id="btn-creator-print" aria-label="Print 58mm Receipt" title="Print 58mm">
+              <svg class="ic"><use href="#ic-printer" /></svg>
             </button>
-          </div>
-
-          <div class="utility-row">
-            <button type="button" class="btn-pill-quiet" id="btn-preview-cinematic">Preview Reveal</button>
-            <button type="button" class="btn-pill-quiet" id="btn-copy-link">Copy Link</button>
-            <button type="button" class="btn-pill-quiet" id="btn-creator-save">Save on Device</button>
+            <button type="button" class="btn btn-secondary icon-dock-btn" id="btn-preview-cinematic" aria-label="Preview Reveal" title="Preview Reveal">
+              <svg class="ic"><use href="#ic-play" /></svg>
+            </button>
+            <button type="button" class="btn btn-secondary icon-dock-btn" id="btn-copy-link" aria-label="Copy Gift Link" title="Copy Link">
+              <svg class="ic"><use href="#ic-link" /></svg>
+            </button>
+            <button type="button" class="btn btn-secondary icon-dock-btn" id="btn-creator-save" aria-label="Save Wallet on Device" title="Save on Device">
+              <svg class="ic"><use href="#ic-bookmark" /></svg>
+            </button>
           </div>
 
           <div class="share-box" id="share-box" hidden>
@@ -179,7 +365,9 @@
               <div class="share-controls">
                 <div class="share-row">
                   <input id="share-url-output" type="text" readonly aria-label="Shareable Gift Link" />
-                  <button type="button" class="btn-inline" id="btn-copy-link-inline">Copy</button>
+                  <button type="button" class="btn-inline icon-btn" id="btn-copy-link-inline" aria-label="Copy Link" title="Copy Link">
+                    <svg class="ic"><use href="#ic-copy" /></svg>
+                  </button>
                 </div>
               </div>
             </div>
@@ -190,8 +378,11 @@
       <!-- Right: 58mm Receipt Preview -->
       <aside class="preview-column" aria-label="58mm Thermal Receipt Preview">
         <div class="preview-header">
-          <span>58mm</span>
-          <span class="preview-meta" id="preview-meta">New Year 2027</span>
+          <span class="preview-icon-meta" title="58mm Thermal Receipt">
+            <svg class="ic"><use href="#ic-receipt" /></svg>
+            <span>58mm</span>
+          </span>
+          <span class="preview-meta" id="preview-meta">2027</span>
         </div>
         <div class="paper-stage">
           <div class="thermal-paper" id="screen-receipt-preview"></div>
@@ -213,46 +404,54 @@
         <span class="brand-mark">my.cift<sup>15</sup></span>
       </div>
       <div class="top-actions">
-        <button type="button" class="btn-text" id="btn-sound-toggle" aria-label="Toggle sound">Sound On</button>
-        <button type="button" class="btn-text" id="btn-skip-intro">Skip</button>
-        <button type="button" class="btn-text" id="btn-goto-creator">Studio</button>
+        <button type="button" class="btn-icon-top" id="btn-sound-toggle" aria-label="Toggle sound" title="Sound">
+          <svg class="ic"><use href="#ic-volume" /></svg>
+        </button>
+        <button type="button" class="btn-icon-top" id="btn-skip-intro" aria-label="Skip intro" title="Skip">
+          <svg class="ic"><use href="#ic-skip" /></svg>
+        </button>
+        <button type="button" class="btn-icon-top" id="btn-goto-creator" aria-label="Studio" title="Studio">
+          <svg class="ic"><use href="#ic-sliders" /></svg>
+        </button>
         <div class="mode-switch" role="group" aria-label="Appearance">
-          <button type="button" data-set-appearance="light">Light</button>
-          <button type="button" data-set-appearance="dark">Dark</button>
+          <button type="button" data-set-appearance="light" aria-label="Light mode" title="Light">
+            <svg class="ic"><use href="#ic-sun" /></svg>
+          </button>
+          <button type="button" data-set-appearance="dark" aria-label="Dark mode" title="Dark">
+            <svg class="ic"><use href="#ic-moon" /></svg>
+          </button>
         </div>
       </div>
     </header>
 
-    <!-- ACT I: 3D SCULPTED SEAL STAGE (Blender 3D Medallion + GLSL Shaders) -->
+    <!-- ACT I: 3D SCULPTED SEAL STAGE (Textless Pure Icon CTA) -->
     <section id="seal-stage" class="seal-stage">
       <div class="seal-hero is-syncing" id="seal-card">
-        <p class="seal-kicker" id="seal-kicker">NEW YEAR EDITION · MMXXVII</p>
         <div class="seal-year" id="seal-year">2027</div>
         <h1 class="seal-recipient" id="seal-recipient">My Wallet</h1>
         <p class="seal-message" id="seal-message" hidden></p>
 
-        <!-- Open spatial stage where the Blender 3D Medallion floats interactively -->
-        <div class="seal-3d-slot" id="seal-3d-slot" role="button" tabindex="-1" aria-label="3D Bitcoin Vault Medallion">
-          <!-- Crisp CSS fallback shown only if WebGL is unavailable or reduced-motion is set -->
+        <!-- Open transparent spatial stage where the Blender 3D Medallion floats interactively -->
+        <div class="seal-3d-slot" id="seal-3d-slot" role="button" tabindex="-1" aria-label="Open 3D Bitcoin Vault">
           <div class="medallion-fallback" aria-hidden="true">
-            <span class="medallion-btc" id="seal-symbol">₿</span>
+            <svg class="ic medallion-btc-ic"><use href="#ic-btc" /></svg>
           </div>
         </div>
 
         <div class="seal-cta-wrap">
-          <button type="button" class="btn seal-open-btn is-syncing" id="btn-unseal" disabled aria-busy="true">
+          <button type="button" class="btn seal-open-btn is-syncing" id="btn-unseal" disabled aria-busy="true" aria-label="Verifying on-chain" title="Open">
             <span class="seal-charge-bar" aria-hidden="true"></span>
-            <span class="seal-open-label" id="seal-cta-label">Verifying on-chain…</span>
+            <svg class="ic seal-ic-spin"><use href="#ic-loader" /></svg>
+            <svg class="ic seal-ic-open"><use href="#ic-unlock" /></svg>
           </button>
-          <p class="seal-sync" id="seal-sync-status">Connecting to Bitcoin network</p>
+          <span class="sr-only" id="seal-sync-status"></span>
         </div>
       </div>
     </section>
 
-    <!-- ACT III: MINIMAL REVEALED VAULT -->
+    <!-- ACT III: MINIMAL TEXTLESS-CHROME VAULT -->
     <section id="vault-stage" class="vault-stage" hidden>
       <div class="vault-header stagger" style="--i: 0">
-        <p class="vault-headline" id="vault-headline">HAPPY NEW YEAR</p>
         <h1 class="vault-year-display" id="vault-year-display">2027</h1>
         <p class="vault-recipient-name" id="vault-recipient-badge">My Wallet</p>
         <blockquote class="vault-message" id="vault-message" hidden></blockquote>
@@ -264,7 +463,10 @@
       <!-- Balance Card -->
       <article class="glass-card balance-card stagger" style="--i: 1">
         <div class="card-kicker-row">
-          <span class="live-indicator"><span class="live-dot"></span> Balance</span>
+          <span class="live-indicator" title="Live Balance">
+            <span class="live-dot"></span>
+            <svg class="ic"><use href="#ic-wallet" /></svg>
+          </span>
           <span class="spot-rate" id="vault-spot-rate"></span>
         </div>
         <div class="balance-hero">
@@ -277,7 +479,9 @@
       <!-- Chart Card -->
       <article class="glass-card chart-card stagger" style="--i: 2">
         <div class="card-kicker-row">
-          <span>Portfolio</span>
+          <span class="kicker-ic" title="Portfolio">
+            <svg class="ic"><use href="#ic-chart" /></svg>
+          </span>
           <span>USD</span>
         </div>
         <div class="vault-chart-wrap" id="vault-chart-wrap"></div>
@@ -286,59 +490,72 @@
       <!-- Activity Card -->
       <article class="glass-card activity-card stagger" style="--i: 3">
         <div class="card-kicker-row">
-          <span>Activity</span>
-          <span id="vault-tx-count"></span>
+          <span class="kicker-ic" title="Recent Activity">
+            <svg class="ic"><use href="#ic-activity" /></svg>
+          </span>
+          <span class="vault-tier-stars" id="vault-tx-count" aria-label="Gift Tier"></span>
         </div>
         <ul class="vault-activity-list" id="vault-activity-list"></ul>
       </article>
 
-      <!-- Address, QR & Actions -->
+      <!-- Address, QR & Pure Icon Action Dock -->
       <article class="glass-card actions-card stagger" style="--i: 4">
         <div class="vault-identity-row">
           <button type="button" class="vault-qr-card" id="btn-vault-qr" title="Zoom QR Code" aria-label="Zoom Gift QR Code">
             <span class="vault-qr-svg" id="vault-qr-wrap"></span>
           </button>
           <div class="address-strip">
-            <span class="address-label">Address</span>
+            <svg class="ic address-ic"><use href="#ic-key" /></svg>
             <code class="address-code" id="vault-address"></code>
           </div>
         </div>
 
-        <div class="vault-btn-row">
-          <button type="button" class="btn btn-gold" id="btn-gift-print">Print 58mm</button>
-          <a class="btn btn-secondary" id="btn-view-mempool" target="_blank" rel="noopener noreferrer">
-            Mempool ↗
+        <div class="icon-dock vault-icon-dock">
+          <button type="button" class="btn btn-gold icon-dock-btn icon-dock-primary" id="btn-gift-print" aria-label="Print 58mm Receipt" title="Print 58mm">
+            <svg class="ic"><use href="#ic-printer" /></svg>
+          </button>
+          <a class="btn btn-secondary icon-dock-btn" id="btn-view-mempool" target="_blank" rel="noopener noreferrer" aria-label="View on Mempool" title="Mempool">
+            <svg class="ic"><use href="#ic-external" /></svg>
           </a>
-        </div>
-
-        <div class="utility-row utility-row-4">
-          <button type="button" class="btn-pill-quiet" id="btn-gift-save">Save on Device</button>
-          <button type="button" class="btn-pill-quiet" id="btn-copy-address">Copy Address</button>
-          <button type="button" class="btn-pill-quiet" id="btn-copy-gift-url">Copy Link</button>
-          <button type="button" class="btn-pill-quiet" id="btn-replay">Replay</button>
+          <button type="button" class="btn btn-secondary icon-dock-btn" id="btn-gift-save" aria-label="Save Wallet on Device" title="Save on Device">
+            <svg class="ic"><use href="#ic-bookmark" /></svg>
+          </button>
+          <button type="button" class="btn btn-secondary icon-dock-btn" id="btn-copy-address" aria-label="Copy Bitcoin Address" title="Copy Address">
+            <svg class="ic"><use href="#ic-copy" /></svg>
+          </button>
+          <button type="button" class="btn btn-secondary icon-dock-btn" id="btn-copy-gift-url" aria-label="Copy Gift Link" title="Copy Link">
+            <svg class="ic"><use href="#ic-link" /></svg>
+          </button>
+          <button type="button" class="btn btn-secondary icon-dock-btn" id="btn-replay" aria-label="Replay Cutscene" title="Replay">
+            <svg class="ic"><use href="#ic-replay" /></svg>
+          </button>
         </div>
       </article>
 
       <footer class="vault-footer stagger" style="--i: 5">
         <span class="myc15-mark">M Y C<sup>15</sup></span>
-        <span class="vault-signature" id="vault-signature">GRAPH.MYC</span>
       </footer>
     </section>
   </main>
 
   <!-- =========================================================
-       MINIMAL QR MODAL (native <dialog>)
+       MINIMAL TEXTLESS QR MODAL (native <dialog>)
        ========================================================= -->
   <dialog id="qr-modal" class="qr-modal screen-only" aria-labelledby="qr-modal-title">
     <div class="qr-modal-card">
-      <button type="button" class="qr-modal-close" id="btn-qr-modal-close" aria-label="Close">×</button>
-      <p class="qr-modal-kicker" id="qr-modal-kicker">MY.CIFT</p>
+      <button type="button" class="qr-modal-close icon-btn" id="btn-qr-modal-close" aria-label="Close" title="Close">
+        <svg class="ic"><use href="#ic-x" /></svg>
+      </button>
       <h2 class="qr-modal-title" id="qr-modal-title">My Wallet</h2>
       <div class="qr-modal-frame" id="qr-modal-svg"></div>
       <code class="qr-modal-url" id="qr-modal-url"></code>
       <div class="qr-modal-actions">
-        <button type="button" class="btn btn-gold" id="btn-qr-modal-copy">Copy Link</button>
-        <button type="button" class="btn btn-ghost" id="btn-qr-modal-done">Close</button>
+        <button type="button" class="btn btn-gold icon-dock-btn" id="btn-qr-modal-copy" aria-label="Copy Gift Link" title="Copy Link">
+          <svg class="ic"><use href="#ic-copy" /></svg>
+        </button>
+        <button type="button" class="btn btn-ghost icon-dock-btn" id="btn-qr-modal-done" aria-label="Close" title="Close">
+          <svg class="ic"><use href="#ic-x" /></svg>
+        </button>
       </div>
     </div>
   </dialog>
@@ -346,7 +563,7 @@
   <section id="print-receipt" class="print-only" aria-hidden="true"></section>
 
   <script src="./src/vendor/qrcode.js"></script>
-  <script type="module" src="./src/app.js?v=20261225g"></script>
+  <script type="module" src="./src/app.js?v=20261225h"></script>
 </body>
 
 </html>
