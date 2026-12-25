@@ -19,6 +19,7 @@ import {
   VOLUMETRIC_FRAGMENT,
   VOLUMETRIC_VERTEX,
 } from '../src/cinema/shaders.js';
+import { resolveGiftTier, TIER_LEVELS } from '../src/cinema/tiers.js';
 import { renderQrSvg } from '../src/qr.js';
 import {
   formatShortAddress,
@@ -264,7 +265,11 @@ test('3D Blender medallion GLB, GLSL shaders, and Web Audio engine are intact an
   assert.match(VOLUMETRIC_VERTEX, /gl_Position/);
   assert.match(VOLUMETRIC_FRAGMENT, /voronoiEdge/);
   assert.match(VOLUMETRIC_FRAGMENT, /uArmWave/);
+  assert.match(VOLUMETRIC_FRAGMENT, /uStagePulse/);
+  assert.match(VOLUMETRIC_FRAGMENT, /uSingularity/);
+  assert.match(VOLUMETRIC_FRAGMENT, /uShock3/);
   assert.match(VOLUMETRIC_FRAGMENT, /uRupture/);
+  assert.match(PARTICLE_VERTEX, /aTierGate/);
   assert.match(PARTICLE_VERTEX, /uCenterY/);
   assert.match(PARTICLE_FRAGMENT, /gl_FragColor/);
 
@@ -274,5 +279,60 @@ test('3D Blender medallion GLB, GLSL shaders, and Web Audio engine are intact an
   assert.equal(audio.isMuted(), true);
   // Safe no-op without browser AudioContext
   audio.playArmChime();
-  audio.playOpenCinema('newyear');
+  audio.playOpenCinema('newyear', resolveGiftTier(null));
+});
+
+test('resolveGiftTier scales cumulatively across all 5 tiers from the latest incoming transaction', () => {
+  // Empty / unfunded wallet -> Tier 1 Spark
+  const empty = resolveGiftTier({ currentPrice: 90_000, recentActivity: [] });
+  assert.equal(empty.level, 1);
+  assert.equal(empty.id, 'spark');
+  assert.equal(empty.stages.length, 1);
+  assert.equal(empty.hasRecentTx, false);
+
+  // Uses latest positive incoming tx (ignores newer outgoing withdrawal) and values at live spot
+  const t2 = resolveGiftTier({
+    currentPrice: 100_000,
+    recentActivity: [
+      { amountBtc: -0.5, valueUsd: 50_000, isPositive: false },
+      { amountBtc: 0.001, valueUsd: 80, isPositive: true }, // $100 at spot -> Tier 2 Aurelia
+    ],
+  });
+  assert.equal(t2.level, 2);
+  assert.equal(t2.id, 'aurelia');
+  assert.equal(t2.stages.length, 2);
+  assert.equal(t2.recentTxUsd, 100);
+
+  const t3 = resolveGiftTier({
+    currentPrice: 100_000,
+    recentActivity: [{ amountBtc: 0.004, valueUsd: 350, isPositive: true }], // $400 -> Tier 3 Crown
+  });
+  assert.equal(t3.level, 3);
+  assert.equal(t3.shockwaves, 2);
+  assert.equal(t3.stages.length, 3);
+
+  const t4 = resolveGiftTier({
+    currentPrice: 100_000,
+    recentActivity: [{ amountBtc: 0.02, valueUsd: 1800, isPositive: true }], // $2,000 -> Tier 4 Sovereign
+  });
+  assert.equal(t4.level, 4);
+  assert.equal(t4.shockwaves, 3);
+  assert.ok(t4.singularityBeat > 0);
+
+  const t5 = resolveGiftTier({
+    currentPrice: 100_000,
+    recentActivity: [{ amountBtc: 0.1, valueUsd: 9500, isPositive: true }], // $10,000 -> Tier 5 Celestial
+  });
+  assert.equal(t5.level, 5);
+  assert.equal(t5.id, 'celestial');
+  assert.equal(t5.stages.length, 5);
+  assert.equal(t5.particleRatio, 1.0);
+  assert.ok(t5.singularityBeat > t4.singularityBeat);
+
+  // Strictly escalating buildup duration, power, and particle density from Tier 1 to Tier 5
+  for (let i = 1; i < TIER_LEVELS.length; i++) {
+    assert.ok(TIER_LEVELS[i].buildDuration > TIER_LEVELS[i - 1].buildDuration);
+    assert.ok(TIER_LEVELS[i].power > TIER_LEVELS[i - 1].power);
+    assert.ok(TIER_LEVELS[i].particleRatio > TIER_LEVELS[i - 1].particleRatio);
+  }
 });

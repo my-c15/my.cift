@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Space+Grotesk:wght@700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261225c" />
+  <link rel="stylesheet" href="./styles.css?v=20261225d" />
   <style id="dynamic-print-page"></style>
   <script type="importmap">
     {
@@ -29,6 +29,16 @@
 <body>
   <canvas id="cinema-canvas" class="cinema-canvas screen-only" aria-hidden="true" hidden></canvas>
   <canvas id="ambient-canvas" class="screen-only" aria-hidden="true"></canvas>
+  <div id="tier-hud" class="tier-hud screen-only" aria-hidden="true" hidden>
+    <div class="tier-pips" id="tier-pips">
+      <span class="tier-pip"></span>
+      <span class="tier-pip"></span>
+      <span class="tier-pip"></span>
+      <span class="tier-pip"></span>
+      <span class="tier-pip"></span>
+    </div>
+    <div class="tier-label" id="tier-label">TIER I · SPARK</div>
+  </div>
   <div id="action-toast" class="action-toast screen-only" role="status" aria-live="polite" hidden></div>
 
   <div id="light-veil" class="light-veil screen-only" aria-hidden="true">
@@ -327,7 +337,7 @@
   <section id="print-receipt" class="print-only" aria-hidden="true"></section>
 
   <script src="./src/vendor/qrcode.js"></script>
-  <script type="module" src="./src/app.js?v=20261225c"></script>
+  <script type="module" src="./src/app.js?v=20261225d"></script>
 </body>
 
 </html>

@@ -7,9 +7,10 @@ import {
   generateChartSvg,
   parseGiftParams,
   validateBitcoinAddress,
-} from './bitcoin.js?v=20261225c';
-import { CinemaAudio } from './cinema/audio.js?v=20261225c';
-import { CinemaEngine } from './cinema/engine.js?v=20261225c';
+} from './bitcoin.js?v=20261225d';
+import { CinemaAudio } from './cinema/audio.js?v=20261225d';
+import { CinemaEngine } from './cinema/engine.js?v=20261225d';
+import { resolveGiftTier } from './cinema/tiers.js?v=20261225d';
 import { renderQrSvg } from './qr.js';
 import {
   formatShortAddress,
@@ -36,6 +37,9 @@ const APPEARANCE_KEY = 'my.cift.appearance';
 const els = {
   cinemaCanvas: $('cinema-canvas'),
   ambientCanvas: $('ambient-canvas'),
+  tierHud: $('tier-hud'),
+  tierPips: $('tier-pips'),
+  tierLabel: $('tier-label'),
   actionToast: $('action-toast'),
   lightVeil: $('light-veil'),
   dynamicPrintPage: $('dynamic-print-page'),
@@ -149,7 +153,7 @@ function ensureCinemaEngine() {
     return null;
   }
   const engine = new CinemaEngine(els.cinemaCanvas, {
-    modelUrl: './assets/models/vault_medallion.glb?v=20261225c',
+    modelUrl: './assets/models/vault_medallion.glb?v=20261225d',
   });
   if (!engine.supported) {
     document.documentElement.classList.add('no-webgl');
@@ -160,6 +164,36 @@ function ensureCinemaEngine() {
   engine.bindSlotElement(els.seal3dSlot);
   state.cinema = engine;
   return engine;
+}
+
+function updateTierHud(stage) {
+  if (!els.tierHud || !els.tierPips || !els.tierLabel) return;
+  els.tierHud.hidden = false;
+  els.tierHud.classList.remove('is-fading');
+  els.tierHud.dataset.tier = String(stage.level);
+  els.tierLabel.textContent = `TIER ${stage.roman} · ${stage.name.toUpperCase()}`;
+  const pips = els.tierPips.querySelectorAll('.tier-pip');
+  pips.forEach((pip, idx) => {
+    const num = idx + 1;
+    pip.classList.toggle('is-lit', num <= stage.level);
+    pip.classList.toggle('is-current', num === stage.level);
+  });
+}
+
+function hideTierHud({ immediate = false } = {}) {
+  if (!els.tierHud) return;
+  if (immediate) {
+    els.tierHud.hidden = true;
+    els.tierHud.classList.remove('is-fading');
+    return;
+  }
+  els.tierHud.classList.add('is-fading');
+  setTimeout(() => {
+    if (els.tierHud.classList.contains('is-fading')) {
+      els.tierHud.hidden = true;
+      els.tierHud.classList.remove('is-fading');
+    }
+  }, 300);
 }
 
 function updateSoundToggleUi() {
@@ -750,8 +784,9 @@ function populateVault(model, theme, warnings = [], giftUrl = '') {
   });
   els.vaultQrWrap.innerHTML = model.address ? renderQrSvg(resolvedUrl, { margin: 2 }) : '';
   els.btnViewMempool.href = `https://mempool.space/address/${encodeURIComponent(model.address)}`;
+  const tier = resolveGiftTier(model);
   els.vaultTxCount.textContent = model.recentActivity.length > 0
-    ? `${model.recentActivity.length} LATEST`
+    ? `TIER ${tier.roman} · ${tier.name.toUpperCase()} · ${model.recentActivity.length} LATEST`
     : 'NO TXS';
 
   els.vaultActivityList.innerHTML = '';
@@ -854,20 +889,29 @@ async function revealVault({ skipAnimation = false } = {}) {
   };
 
   if (!reduceMotion && cinema && cinema.supported) {
+    const tier = resolveGiftTier(state.model);
     setSealPhase('igniting', 'Unlocking gift…');
-    state.audio.playOpenCinema(state.theme.id);
+    state.audio.playOpenCinema(state.theme.id, tier);
     cinema.playOpenSequence({
-      onRevealStart: showVaultNow,
+      tier,
+      onStageChange: (stage) => updateTierHud(stage),
+      onRupture: () => hideTierHud(),
+      onRevealStart: () => {
+        hideTierHud({ immediate: true });
+        showVaultNow();
+      },
     });
     return;
   }
 
   // Fallback path (Skip clicked, reduced motion, or non-WebGL browser)
+  hideTierHud({ immediate: true });
   if (cinema) cinema.setState('settled');
   const veil = els.lightVeil;
   if (!reduceMotion) {
+    const tier = resolveGiftTier(state.model);
     setSealPhase('igniting', 'Unlocking gift…');
-    state.audio.playOpenCinema(state.theme.id);
+    state.audio.playOpenCinema(state.theme.id, tier);
     if (state.particleBurstFn) state.particleBurstFn();
     await new Promise((r) => setTimeout(r, 340));
     veil.classList.add('active');
@@ -1013,6 +1057,7 @@ async function openGiftMode(params) {
 
 function openCreatorMode(prefill = null) {
   state.mode = 'creator';
+  hideTierHud({ immediate: true });
   if (state.cinema) state.cinema.setState('hidden');
   document.title = 'my.cift';
   els.giftView.hidden = true;
@@ -1398,6 +1443,7 @@ function bindEvents() {
   });
   els.btnReplay.addEventListener('click', () => {
     state.unsealed = false;
+    hideTierHud({ immediate: true });
     els.vaultStage.hidden = true;
     els.sealStage.hidden = false;
     els.btnSkipIntro.hidden = false;
