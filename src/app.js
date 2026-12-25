@@ -29,8 +29,11 @@ import {
 
 const $ = (id) => document.getElementById(id);
 
+const APPEARANCE_KEY = 'my.cift.appearance';
+
 const els = {
   ambientCanvas: $('ambient-canvas'),
+  actionToast: $('action-toast'),
   lightVeil: $('light-veil'),
   dynamicPrintPage: $('dynamic-print-page'),
   printReceipt: $('print-receipt'),
@@ -127,7 +130,53 @@ const state = {
   unsealed: false,
   particleBurstFn: null,
   modalQrUrl: '',
+  toastTimer: null,
+  appearance: 'light',
 };
+
+function getSavedAppearance() {
+  try {
+    return localStorage.getItem(APPEARANCE_KEY) === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function applyAppearance(mode, { persist = true } = {}) {
+  const next = mode === 'dark' ? 'dark' : 'light';
+  state.appearance = next;
+  if (next === 'dark') {
+    document.documentElement.dataset.appearance = 'dark';
+  } else {
+    delete document.documentElement.dataset.appearance;
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', next === 'dark' ? '#07090c' : '#d3d9dc');
+  }
+  for (const btn of document.querySelectorAll('[data-set-appearance]')) {
+    const active = btn.dataset.setAppearance === next;
+    btn.classList.toggle('on', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
+  if (persist) {
+    try {
+      localStorage.setItem(APPEARANCE_KEY, next);
+    } catch {
+      // Ignore private mode storage errors
+    }
+  }
+}
+
+function showToast(text) {
+  if (!text) return;
+  els.actionToast.textContent = text;
+  els.actionToast.hidden = false;
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => {
+    els.actionToast.hidden = true;
+  }, 2400);
+}
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -194,6 +243,7 @@ async function copyText(text, buttonEl, doneLabel = 'Copied!') {
       buttonEl.textContent = prev;
     }, 1800);
   }
+  showToast(doneLabel);
 }
 
 function openQrModal({ title, kicker, url }) {
@@ -953,8 +1003,13 @@ function initAmbientCanvas() {
     if (!document.hidden) {
       ctx.clearRect(0, 0, width, height);
       const style = state.theme.particleStyle || 'gold-dust';
-      const rgb = state.theme.palette.particleRgb || '242, 206, 114';
-      const swatch = state.theme.palette.swatch || ['#fae39c', '#d8b454', '#ffffff'];
+      const isDark = state.appearance === 'dark';
+      const rgb = isDark
+        ? (state.theme.palette.particleRgb || '242, 206, 114')
+        : (style === 'snow' ? '255, 255, 255' : '168, 135, 74');
+      const swatch = isDark
+        ? (state.theme.palette.swatch || ['#e6cf9e', '#d8bc82', '#ffffff'])
+        : ['#b8954f', '#22394a', '#a9866f'];
 
       for (const m of motes) {
         if (style === 'snow') {
@@ -1153,8 +1208,13 @@ function bindEvents() {
     }
     renderSavedWalletsList();
     updateSaveButtonStates();
+    showToast(`บันทึก "${res.saved.name}" ไว้บนเครื่องนี้แล้ว`);
     setBanner(els.creatorStatus, `บันทึก "${res.saved.name}" ไว้บนเครื่องนี้แล้ว (localStorage)`);
   });
+
+  for (const btn of document.querySelectorAll('[data-set-appearance]')) {
+    btn.addEventListener('click', () => applyAppearance(btn.dataset.setAppearance));
+  }
 
   els.btnUnseal.addEventListener('click', () => revealVault({ skipAnimation: false }));
   els.btnSkipIntro.addEventListener('click', () => revealVault({ skipAnimation: true }));
@@ -1174,6 +1234,7 @@ function bindEvents() {
     }
     renderSavedWalletsList();
     updateSaveButtonStates();
+    showToast('Saved wallet to this device');
     const prev = els.btnGiftSave.textContent;
     els.btnGiftSave.textContent = 'Saved on This Device ✓';
     setTimeout(() => {
@@ -1213,11 +1274,13 @@ function bindEvents() {
   window.addEventListener('popstate', routeFromLocation);
   window.addEventListener('beforeprint', syncPrintPageSize);
   window.addEventListener('storage', () => {
+    applyAppearance(getSavedAppearance(), { persist: false });
     renderSavedWalletsList();
     updateSaveButtonStates();
   });
 }
 
+applyAppearance(getSavedAppearance(), { persist: false });
 initAmbientCanvas();
 bindEvents();
 routeFromLocation();

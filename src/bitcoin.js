@@ -316,8 +316,8 @@ export function generateChartSvg(chartPoints, { variant = 'screen' } = {}) {
       );
     } else {
       gridParts.push(
-        `<line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}" stroke="var(--accent, #d8b454)" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="4,5"/>`,
-        `<text x="${padLeft + 2}" y="${(y - 5).toFixed(1)}" font-family="JetBrains Mono, monospace" font-weight="600" font-size="11" fill="var(--text-muted, rgba(245,241,232,0.62))">${label}</text>`,
+        `<line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}" stroke="var(--muted, #53656d)" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="4,5"/>`,
+        `<text x="${padLeft + 2}" y="${(y - 5).toFixed(1)}" font-family="Manrope, sans-serif" font-weight="600" font-size="11" fill="var(--muted, #53656d)">${label}</text>`,
       );
     }
   }
@@ -338,8 +338,8 @@ export function generateChartSvg(chartPoints, { variant = 'screen' } = {}) {
       );
     } else {
       axisParts.push(
-        `<line x1="${x.toFixed(1)}" y1="${plotBottom}" x2="${x.toFixed(1)}" y2="${plotBottom + 5}" stroke="var(--accent, #d8b454)" stroke-opacity="0.4" stroke-width="1.2"/>`,
-        `<text x="${x.toFixed(1)}" y="${height - 6}" font-family="JetBrains Mono, monospace" font-weight="600" font-size="11" fill="var(--text-muted, rgba(245,241,232,0.58))" text-anchor="middle">${y}</text>`,
+        `<line x1="${x.toFixed(1)}" y1="${plotBottom}" x2="${x.toFixed(1)}" y2="${plotBottom + 5}" stroke="var(--muted, #53656d)" stroke-opacity="0.35" stroke-width="1.2"/>`,
+        `<text x="${x.toFixed(1)}" y="${height - 6}" font-family="Manrope, sans-serif" font-weight="600" font-size="11" fill="var(--muted, #53656d)" text-anchor="middle">${y}</text>`,
       );
     }
   }
@@ -361,21 +361,21 @@ export function generateChartSvg(chartPoints, { variant = 'screen' } = {}) {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" class="screen-chart-svg" role="img" aria-label="Portfolio value over time">`,
     `<defs>`,
     `<linearGradient id="ciftAreaGrad" x1="0" y1="0" x2="0" y2="1">`,
-    `<stop offset="0%" stop-color="var(--accent, #d8b454)" stop-opacity="0.32"/>`,
-    `<stop offset="100%" stop-color="var(--accent, #d8b454)" stop-opacity="0.0"/>`,
+    `<stop offset="0%" stop-color="var(--gold-fill, #d9bf86)" stop-opacity="0.34"/>`,
+    `<stop offset="100%" stop-color="var(--gold-fill, #d9bf86)" stop-opacity="0.0"/>`,
     `</linearGradient>`,
     `<linearGradient id="ciftLineGrad" x1="0" y1="0" x2="1" y2="0">`,
-    `<stop offset="0%" stop-color="var(--accent-dim, #7a5f22)"/>`,
-    `<stop offset="55%" stop-color="var(--accent, #d8b454)"/>`,
-    `<stop offset="100%" stop-color="var(--accent-bright, #fae39c)"/>`,
+    `<stop offset="0%" stop-color="var(--gold-edge, #b8954f)"/>`,
+    `<stop offset="55%" stop-color="var(--btc-dot, #d07507)"/>`,
+    `<stop offset="100%" stop-color="var(--gold-ink, #7a5c24)"/>`,
     `</linearGradient>`,
     `</defs>`,
-    `<line x1="${padLeft}" y1="${plotBottom}" x2="${width - padRight}" y2="${plotBottom}" stroke="var(--accent, #d8b454)" stroke-opacity="0.22" stroke-width="1"/>`,
+    `<line x1="${padLeft}" y1="${plotBottom}" x2="${width - padRight}" y2="${plotBottom}" stroke="var(--muted, #53656d)" stroke-opacity="0.25" stroke-width="1"/>`,
     ...gridParts,
     `<path d="${areaPath}" fill="url(#ciftAreaGrad)" class="chart-area-reveal"/>`,
     `<path d="${linePath}" fill="none" stroke="url(#ciftLineGrad)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" pathLength="1" class="chart-line-reveal"/>`,
-    `<circle cx="${last[0].toFixed(2)}" cy="${last[1].toFixed(2)}" r="4.5" fill="var(--accent-bright, #fae39c)" class="chart-dot-reveal"/>`,
-    `<circle cx="${last[0].toFixed(2)}" cy="${last[1].toFixed(2)}" r="10" fill="var(--accent, #d8b454)" fill-opacity="0.22" class="chart-dot-reveal"/>`,
+    `<circle cx="${last[0].toFixed(2)}" cy="${last[1].toFixed(2)}" r="4.5" fill="var(--btc-dot, #d07507)" class="chart-dot-reveal"/>`,
+    `<circle cx="${last[0].toFixed(2)}" cy="${last[1].toFixed(2)}" r="10" fill="var(--btc-dot, #d07507)" fill-opacity="0.22" class="chart-dot-reveal"/>`,
     ...axisParts,
     `</svg>`,
   ].join('');

@@ -114,14 +114,7 @@ export function applyThemeToDocument(theme) {
   root.dataset.year = theme.year;
   root.dataset.unveil = theme.unveilStyle;
   const p = theme.palette;
-  root.style.setProperty('--bg', p.bg);
-  root.style.setProperty('--bg-elevated', p.bgElevated);
-  root.style.setProperty('--surface', p.surface);
-  root.style.setProperty('--surface-border', p.surfaceBorder);
-  root.style.setProperty('--accent', p.accent);
-  root.style.setProperty('--accent-bright', p.accentBright);
-  root.style.setProperty('--accent-dim', p.accentDim);
-  root.style.setProperty('--text', p.text);
-  root.style.setProperty('--text-muted', p.textMuted);
-  root.style.setProperty('--beam-rgb', p.beamRgb);
+  root.style.setProperty('--theme-accent', p.accent);
+  root.style.setProperty('--theme-accent-bright', p.accentBright);
+  root.style.setProperty('--theme-beam-rgb', p.beamRgb);
 }

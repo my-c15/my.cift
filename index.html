@@ -4,13 +4,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>try { if (localStorage.getItem('my.cift.appearance') === 'dark') document.documentElement.dataset.appearance = 'dark'; } catch (e) {}</script>
   <title>my.cift · M Y C ¹⁵ — Cinematic Bitcoin Gift &amp; 58mm Receipt</title>
   <meta name="description" content="Cinematic Bitcoin gift reveal and 58mm thermal receipt printer." />
-  <meta name="theme-color" content="#060608" />
+  <meta name="theme-color" content="#d3d9dc" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+Thai:wght@400;600;700&family=Space+Grotesk:wght@500;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&family=Space+Grotesk:wght@700;800&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./styles.css" />
@@ -18,9 +20,11 @@
 </head>
 
 <body>
-  <!-- Ambient Particle Layer (adapts per theme/year: gold dust, snow, embers, confetti, stars) -->
+  <!-- Subtle Ambient Particle Layer (screen only) -->
   <canvas id="ambient-canvas" class="screen-only" aria-hidden="true"></canvas>
-  <div class="ambient-glow screen-only" aria-hidden="true"></div>
+
+  <!-- Floating Capsule Toast (my.cora action-feedback style) -->
+  <div id="action-toast" class="action-toast screen-only" role="status" aria-live="polite" hidden></div>
 
   <!-- Theme-Specific Cinematic Transition Veil -->
   <div id="light-veil" class="light-veil screen-only" aria-hidden="true">
@@ -41,19 +45,25 @@
       <div class="brand-lockup">
         <span class="myc15-mark">M Y C<sup>15</sup></span>
         <span class="brand-sep" aria-hidden="true">/</span>
-        <span class="brand-mark">my.cift</span>
-        <span class="edition-pill" id="creator-edition-pill">NEW YEAR EDITION · MMXXVII</span>
+        <span class="brand-mark">my.cift<sup>15</sup></span>
+        <span class="edition-pill">
+          <span class="edition-dot" aria-hidden="true"></span>
+          <span id="creator-edition-pill">NEW YEAR EDITION · MMXXVII</span>
+        </span>
       </div>
       <div class="top-actions">
-        <span class="status-chip">100% Client-Side · Public Address Only</span>
+        <div class="mode-switch" role="group" aria-label="Appearance">
+          <button type="button" data-set-appearance="light">Light</button>
+          <button type="button" data-set-appearance="dark">Dark</button>
+        </div>
       </div>
     </header>
 
     <section class="studio-hero">
-      <p class="eyebrow">BITCOIN GIFT STUDIO</p>
-      <h1 class="studio-title">Craft a Timeless Bitcoin Gift</h1>
+      <p class="eyebrow">M Y C ¹⁵ · BITCOIN GIFT STUDIO</p>
+      <h1 class="studio-title">Bitcoin Gift &amp; 58mm Receipt</h1>
       <p class="studio-subtitle">
-        เลือกธีมและปีของขวัญ (2026 กับ 2027 ดีไซน์และฉากเปิดต่างกัน) แล้วสร้างลิงก์หรือกดพิมพ์ 58mm ได้ทันที
+        เลือกธีมและปีของขวัญ (2026 กับ 2027 แยกเวอร์ชันชัดเจน) สร้างลิงก์พร้อม QR สแกนเปิด หรือกดพิมพ์ใบเสร็จ 58mm จากหน้าเว็บได้ทันที
       </p>
     </section>
 
@@ -61,7 +71,7 @@
       <div class="glass-card saved-card">
         <div class="saved-header">
           <div class="saved-title-group">
-            <span class="saved-title">SAVED ON THIS DEVICE</span>
+            <span class="saved-title">Saved on This Device</span>
             <span class="saved-count" id="saved-wallets-count">0</span>
           </div>
           <span class="saved-privacy-note">Stored locally in this browser only</span>
@@ -120,7 +130,7 @@
           <div class="field">
             <div class="field-head-row">
               <label>ธีมของขวัญ (Theme · แยกเวอร์ชันตามปี)</label>
-              <span class="active-edition-tag" id="active-edition-tag">Obsidian &amp; Molten Gold</span>
+              <span class="active-edition-tag" id="active-edition-tag">2027 · Obsidian &amp; Molten Gold</span>
             </div>
             <div id="theme-picker" class="theme-picker" role="radiogroup" aria-label="Gift Theme"></div>
           </div>
@@ -181,8 +191,8 @@
       <!-- Right: Live 58mm Receipt Paper Preview -->
       <aside class="preview-column" aria-label="58mm Thermal Receipt Preview">
         <div class="preview-header">
-          <span>58MM THERMAL PREVIEW</span>
-          <span class="preview-meta" id="preview-meta">2027 · crest</span>
+          <span>58mm Thermal Preview</span>
+          <span class="preview-meta" id="preview-meta">New Year 2027</span>
         </div>
         <div class="paper-stage">
           <div class="thermal-paper" id="screen-receipt-preview"></div>
@@ -199,12 +209,19 @@
       <div class="brand-lockup">
         <span class="myc15-mark">M Y C<sup>15</sup></span>
         <span class="brand-sep" aria-hidden="true">/</span>
-        <span class="brand-mark">my.cift</span>
-        <span class="edition-pill" id="gift-edition-pill">NEW YEAR EDITION · MMXXVII</span>
+        <span class="brand-mark">my.cift<sup>15</sup></span>
+        <span class="edition-pill">
+          <span class="edition-dot" aria-hidden="true"></span>
+          <span id="gift-edition-pill">NEW YEAR EDITION · MMXXVII</span>
+        </span>
       </div>
       <div class="top-actions">
         <button type="button" class="btn-text" id="btn-skip-intro">Skip Intro</button>
-        <button type="button" class="btn-text" id="btn-goto-creator">Create Gift</button>
+        <button type="button" class="btn-text" id="btn-goto-creator">Studio</button>
+        <div class="mode-switch" role="group" aria-label="Appearance">
+          <button type="button" data-set-appearance="light">Light</button>
+          <button type="button" data-set-appearance="dark">Dark</button>
+        </div>
       </div>
     </header>
 
