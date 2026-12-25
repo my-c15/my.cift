@@ -60,8 +60,20 @@ const els = {
   shareBox: $('share-box'),
   shareUrlOutput: $('share-url-output'),
   btnCopyLinkInline: $('btn-copy-link-inline'),
+  btnCreatorQr: $('btn-creator-qr'),
+  creatorQrWrap: $('creator-qr-wrap'),
   previewMeta: $('preview-meta'),
   screenReceiptPreview: $('screen-receipt-preview'),
+
+  // QR Modal
+  qrModal: $('qr-modal'),
+  qrModalKicker: $('qr-modal-kicker'),
+  qrModalTitle: $('qr-modal-title'),
+  qrModalSvg: $('qr-modal-svg'),
+  qrModalUrl: $('qr-modal-url'),
+  btnQrModalCopy: $('btn-qr-modal-copy'),
+  btnQrModalClose: $('btn-qr-modal-close'),
+  btnQrModalDone: $('btn-qr-modal-done'),
 
   // Gift view
   giftView: $('gift-view'),
@@ -94,6 +106,8 @@ const els = {
   vaultTxCount: $('vault-tx-count'),
   vaultActivityList: $('vault-activity-list'),
   vaultAddress: $('vault-address'),
+  btnVaultQr: $('btn-vault-qr'),
+  vaultQrWrap: $('vault-qr-wrap'),
   btnGiftPrint: $('btn-gift-print'),
   btnViewMempool: $('btn-view-mempool'),
   btnGiftSave: $('btn-gift-save'),
@@ -112,6 +126,7 @@ const state = {
   fetchCache: new Map(),
   unsealed: false,
   particleBurstFn: null,
+  modalQrUrl: '',
 };
 
 function escapeHtml(str) {
@@ -178,6 +193,24 @@ async function copyText(text, buttonEl, doneLabel = 'Copied!') {
     setTimeout(() => {
       buttonEl.textContent = prev;
     }, 1800);
+  }
+}
+
+function openQrModal({ title, kicker, url }) {
+  if (!url) return;
+  state.modalQrUrl = url;
+  els.qrModalKicker.textContent = kicker || 'MY.CIFT GIFT LINK';
+  els.qrModalTitle.textContent = title || 'Bitcoin Gift';
+  els.qrModalSvg.innerHTML = renderQrSvg(url, { margin: 3 });
+  els.qrModalUrl.textContent = url;
+  if (typeof els.qrModal.showModal === 'function') {
+    els.qrModal.showModal();
+  }
+}
+
+function closeQrModal() {
+  if (els.qrModal.open && typeof els.qrModal.close === 'function') {
+    els.qrModal.close();
   }
 }
 
@@ -261,6 +294,18 @@ function renderSavedWalletsList() {
       copyText(url, btnCopy, 'Copied');
     });
 
+    const btnQr = document.createElement('button');
+    btnQr.type = 'button';
+    btnQr.className = 'saved-mini-btn';
+    btnQr.textContent = 'QR';
+    btnQr.addEventListener('click', () => {
+      openQrModal({
+        title: w.name,
+        kicker: `${theme.shortLabel.toUpperCase()} ${w.year} · MY.CIFT`,
+        url: buildGiftUrl(getBaseUrl(), w),
+      });
+    });
+
     const btnRemove = document.createElement('button');
     btnRemove.type = 'button';
     btnRemove.className = 'saved-mini-btn remove';
@@ -272,7 +317,7 @@ function renderSavedWalletsList() {
       updateSaveButtonStates();
     });
 
-    actions.append(btnLoad, btnOpen, btnCopy, btnRemove);
+    actions.append(btnLoad, btnOpen, btnCopy, btnQr, btnRemove);
     card.append(top, addrEl, actions);
     els.savedWalletsList.appendChild(card);
   }
@@ -480,9 +525,11 @@ function renderCreatorPlaceholder() {
   if (giftUrl) {
     els.shareBox.hidden = false;
     els.shareUrlOutput.value = giftUrl;
+    els.creatorQrWrap.innerHTML = renderQrSvg(giftUrl, { margin: 2 });
   } else {
     els.shareBox.hidden = true;
     els.shareUrlOutput.value = '';
+    els.creatorQrWrap.innerHTML = '';
   }
 
   if (state.model && sampleAddress && state.model.address === sampleAddress) {
@@ -546,6 +593,7 @@ async function fetchAndRenderCreator({ force = false } = {}) {
     updateReceiptSurfaces(model, theme, giftUrl);
     els.shareBox.hidden = false;
     els.shareUrlOutput.value = giftUrl;
+    els.creatorQrWrap.innerHTML = renderQrSvg(giftUrl, { margin: 2 });
 
     if (snap.warnings.length > 0) {
       setBanner(els.creatorStatus, `โหลดสำเร็จ (${snap.warnings.join(' · ')})`, 'status-warn');
@@ -589,7 +637,7 @@ function animateBtcCounter(targetSats, durationMs = 1500) {
   requestAnimationFrame(tick);
 }
 
-function populateVault(model, theme, warnings = []) {
+function populateVault(model, theme, warnings = [], giftUrl = '') {
   els.vaultHeadline.textContent = theme.cinematicHeadline;
   els.vaultYearDisplay.textContent = theme.cinematicYear;
   els.vaultTagline.textContent = theme.cinematicTagline;
@@ -610,6 +658,14 @@ function populateVault(model, theme, warnings = []) {
   els.vaultUsdAmount.textContent = `≈ ${model.totalUsdFormatted}`;
   els.vaultChartWrap.innerHTML = generateChartSvg(model.chartPoints, { variant: 'screen' });
   els.vaultAddress.textContent = model.address;
+  const resolvedUrl = giftUrl || buildGiftUrl(getBaseUrl(), {
+    address: model.address,
+    name: model.name,
+    year: theme.year,
+    theme: theme.id,
+    message: model.message,
+  });
+  els.vaultQrWrap.innerHTML = model.address ? renderQrSvg(resolvedUrl, { margin: 2 }) : '';
   els.btnViewMempool.href = `https://mempool.space/address/${encodeURIComponent(model.address)}`;
   els.vaultTxCount.textContent = model.recentActivity.length > 0
     ? `${model.recentActivity.length} LATEST`
@@ -761,7 +817,7 @@ async function openGiftMode(params) {
       priceHistory: snap.priceHistory,
       nowSec: snap.nowSec,
     });
-    populateVault(model, theme, snap.warnings);
+    populateVault(model, theme, snap.warnings, giftUrl);
     updateReceiptSurfaces(model, theme, giftUrl);
     updateSaveButtonStates();
     els.sealSyncStatus.textContent = 'On-chain vault verified · Ready to unseal';
@@ -779,7 +835,7 @@ async function openGiftMode(params) {
       exactBalanceSats: 0,
       priceHistory: [],
     });
-    populateVault(fallback, theme, []);
+    populateVault(fallback, theme, [], giftUrl);
     updateReceiptSurfaces(fallback, theme, giftUrl);
     updateSaveButtonStates();
     els.sealSyncStatus.textContent = 'Tap to open (live network unavailable)';
@@ -816,6 +872,7 @@ function openCreatorMode(prefill = null) {
 }
 
 function routeFromLocation() {
+  closeQrModal();
   const params = parseGiftParams(window.location.hash, window.location.search);
   if (params.hasGift) {
     openGiftMode(params);
@@ -1050,6 +1107,35 @@ function bindEvents() {
   els.btnCopyLink.addEventListener('click', handleCopyCreatorLink);
   els.btnCopyLinkInline.addEventListener('click', () => {
     copyText(els.shareUrlOutput.value, els.btnCopyLinkInline, 'Copied');
+  });
+
+  els.btnCreatorQr.addEventListener('click', () => {
+    const { addrCheck, name, year, themeId } = getCreatorFormValues();
+    if (!addrCheck.valid || !els.shareUrlOutput.value) return;
+    const theme = resolveTheme(themeId, year);
+    openQrModal({
+      title: name,
+      kicker: `${theme.shortLabel.toUpperCase()} ${year} · MY.CIFT`,
+      url: els.shareUrlOutput.value,
+    });
+  });
+
+  els.btnVaultQr.addEventListener('click', () => {
+    if (!state.giftUrl || !state.model) return;
+    openQrModal({
+      title: state.model.name,
+      kicker: `${state.theme.shortLabel.toUpperCase()} ${state.theme.year} · MY.CIFT`,
+      url: state.giftUrl,
+    });
+  });
+
+  els.btnQrModalCopy.addEventListener('click', () => {
+    copyText(state.modalQrUrl, els.btnQrModalCopy, 'Copied Gift Link!');
+  });
+  els.btnQrModalClose.addEventListener('click', closeQrModal);
+  els.btnQrModalDone.addEventListener('click', closeQrModal);
+  els.qrModal.addEventListener('click', (e) => {
+    if (e.target === els.qrModal) closeQrModal();
   });
 
   els.btnCreatorSave.addEventListener('click', () => {

@@ -158,10 +158,19 @@
           </div>
 
           <div class="share-box" id="share-box" hidden>
-            <label for="share-url-output">Shareable Gift Link</label>
-            <div class="share-row">
-              <input id="share-url-output" type="text" readonly />
-              <button type="button" class="btn-inline" id="btn-copy-link-inline">Copy</button>
+            <label for="share-url-output">Shareable Gift Link &amp; QR Code</label>
+            <div class="share-layout">
+              <button type="button" class="share-qr-thumb" id="btn-creator-qr" title="Click to enlarge QR Code" aria-label="Enlarge Gift QR Code">
+                <span id="creator-qr-wrap"></span>
+                <span class="share-qr-caption">Tap to zoom</span>
+              </button>
+              <div class="share-controls">
+                <div class="share-row">
+                  <input id="share-url-output" type="text" readonly />
+                  <button type="button" class="btn-inline" id="btn-copy-link-inline">Copy</button>
+                </div>
+                <p class="share-qr-note">สแกน QR นี้เพื่อเปิดหน้าของขวัญบนมือถือทันที (ลิงก์กลับมาที่ my.cift)</p>
+              </div>
             </div>
           </div>
         </form>
@@ -271,9 +280,16 @@
 
       <!-- Address & Actions -->
       <article class="glass-card actions-card stagger" style="--i: 4">
-        <div class="address-strip">
-          <span class="address-label">BITCOIN ADDRESS</span>
-          <code class="address-code" id="vault-address"></code>
+        <div class="vault-identity-row">
+          <button type="button" class="vault-qr-card" id="btn-vault-qr" title="Click to enlarge QR Code" aria-label="Enlarge Gift QR Code">
+            <span class="vault-qr-svg" id="vault-qr-wrap"></span>
+            <span class="vault-qr-label">SCAN LINK</span>
+          </button>
+          <div class="address-strip">
+            <span class="address-label">BITCOIN ADDRESS</span>
+            <code class="address-code" id="vault-address"></code>
+            <p class="vault-qr-hint">สแกน QR เพื่อเปิดลิงก์ my.cift บนอีกเครื่องได้ทันที</p>
+          </div>
         </div>
         <div class="vault-btn-row">
           <button type="button" class="btn btn-gold" id="btn-gift-print">Print 58mm Receipt</button>
@@ -294,6 +310,24 @@
       </footer>
     </section>
   </main>
+
+  <!-- =========================================================
+       LARGE SCANNABLE QR MODAL (native <dialog>)
+       ========================================================= -->
+  <dialog id="qr-modal" class="qr-modal screen-only" aria-labelledby="qr-modal-title">
+    <div class="qr-modal-card">
+      <button type="button" class="qr-modal-close" id="btn-qr-modal-close" aria-label="Close QR dialog">×</button>
+      <p class="qr-modal-kicker" id="qr-modal-kicker">MY.CIFT GIFT LINK</p>
+      <h2 class="qr-modal-title" id="qr-modal-title">My Wallet</h2>
+      <div class="qr-modal-frame" id="qr-modal-svg"></div>
+      <p class="qr-modal-hint">สแกนด้วยกล้องมือถือเพื่อเปิดของขวัญหน้านี้</p>
+      <code class="qr-modal-url" id="qr-modal-url"></code>
+      <div class="qr-modal-actions">
+        <button type="button" class="btn btn-gold" id="btn-qr-modal-copy">Copy Gift Link</button>
+        <button type="button" class="btn btn-ghost" id="btn-qr-modal-done">ปิด</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- =========================================================
        DEDICATED 58MM THERMAL PRINT SURFACE (@media print only)

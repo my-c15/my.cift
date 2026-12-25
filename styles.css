@@ -638,7 +638,62 @@ html[data-theme="christmas"][data-year="2027"] .ambient-glow {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-muted);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.share-layout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.share-qr-thumb {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 2px solid var(--surface-border);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.share-qr-thumb:hover,
+.share-qr-thumb:focus-visible {
+  transform: scale(1.03);
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px rgba(var(--beam-rgb), 0.28);
+  outline: none;
+}
+
+.share-qr-thumb svg {
+  width: 82px;
+  height: 82px;
+  display: block;
+}
+
+.share-qr-caption {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #111111;
+}
+
+.share-controls {
+  flex: 1;
+  min-width: 0;
+}
+
+.share-qr-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
 }
 
 .share-row {
@@ -1268,12 +1323,174 @@ html[data-unveil="envelope"] .light-veil.open .veil-flash { opacity: 0; }
   color: var(--text-muted);
 }
 
-.address-strip {
+.vault-identity-row {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
   margin-bottom: 18px;
+}
+
+.vault-qr-card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 2px solid var(--surface-border);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.vault-qr-card:hover,
+.vault-qr-card:focus-visible {
+  transform: scale(1.03);
+  border-color: var(--accent);
+  box-shadow: 0 10px 26px rgba(var(--beam-rgb), 0.3);
+  outline: none;
+}
+
+.vault-qr-svg svg {
+  width: 96px;
+  height: 96px;
+  display: block;
+}
+
+.vault-qr-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #111111;
+}
+
+.address-strip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   padding: 12px 14px;
   border-radius: 10px;
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.vault-qr-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* Native <dialog> QR Modal */
+.qr-modal {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: min(92vw, 390px);
+  width: 100%;
+  color: var(--text);
+  overflow: visible;
+}
+
+.qr-modal::backdrop {
+  background: rgba(3, 3, 6, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.qr-modal-card {
+  position: relative;
+  padding: 28px 24px 24px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg) 100%);
+  border: 1px solid var(--surface-border);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), 0 0 60px rgba(var(--beam-rgb), 0.12);
+  text-align: center;
+}
+
+.qr-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.qr-modal-close:hover {
+  color: var(--accent-bright);
+  border-color: var(--accent);
+}
+
+.qr-modal-kicker {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.qr-modal-title {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.qr-modal-frame {
+  width: 240px;
+  height: 240px;
+  margin: 0 auto 14px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.qr-modal-frame svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.qr-modal-hint {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.qr-modal-url {
+  display: block;
+  margin: 0 0 16px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--accent-bright);
+  word-break: break-all;
+  max-height: 54px;
+  overflow: auto;
+}
+
+.qr-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
 }
 
 .address-label {
@@ -1595,6 +1812,15 @@ html[data-unveil="envelope"] .light-veil.open .veil-flash { opacity: 0; }
   }
   .field-row {
     grid-template-columns: 1fr;
+  }
+  .share-layout,
+  .vault-identity-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .share-qr-thumb,
+  .vault-qr-card {
+    align-self: center;
   }
   .action-grid,
   .vault-btn-row,
