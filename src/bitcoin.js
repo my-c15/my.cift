@@ -381,7 +381,7 @@ export function generateChartSvg(chartPoints, { variant = 'screen' } = {}) {
   ].join('');
 }
 
-async function fetchJson(url, timeoutMs = 12_000) {
+async function fetchJson(url, timeoutMs = 8_000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -395,26 +395,34 @@ async function fetchJson(url, timeoutMs = 12_000) {
   }
 }
 
+let cachedPriceHistory = null;
+let cachedPriceHistoryEarliest = Infinity;
+
 async function fetchCoinbasePriceHistory(startSec, nowSec) {
+  if (cachedPriceHistory && cachedPriceHistory.length > 0 && cachedPriceHistoryEarliest <= startSec) {
+    return cachedPriceHistory;
+  }
+
   const totalDays = Math.max(30, Math.ceil((nowSec - startSec) / DAY_SEC));
   const chunkCount = Math.min(MAX_PRICE_CHUNKS, Math.max(1, Math.ceil(totalDays / CHUNK_DAYS)));
-  const all = [];
 
+  // Fetch all required 300-day chunks in parallel with a tight timeout so slow price feeds never stall the UI.
+  const requests = [];
   for (let i = 0; i < chunkCount; i++) {
     const endMs = (nowSec - i * CHUNK_DAYS * DAY_SEC) * 1000;
     const startMs = endMs - CHUNK_DAYS * DAY_SEC * 1000;
     const url = `https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=${encodeURIComponent(new Date(startMs).toISOString())}&end=${encodeURIComponent(new Date(endMs).toISOString())}`;
-    try {
-      const rows = await fetchJson(url, 10_000);
-      if (!Array.isArray(rows) || rows.length === 0) break;
-      for (const row of rows) {
-        if (Array.isArray(row) && row.length >= 5) {
-          all.push([Number(row[0]), Number(row[4])]);
-        }
+    requests.push(fetchJson(url, 4_500));
+  }
+
+  const settled = await Promise.allSettled(requests);
+  const all = [];
+  for (const res of settled) {
+    if (res.status !== 'fulfilled' || !Array.isArray(res.value)) continue;
+    for (const row of res.value) {
+      if (Array.isArray(row) && row.length >= 5) {
+        all.push([Number(row[0]), Number(row[4])]);
       }
-    } catch {
-      // Continue with available chunks; caller falls back gracefully if empty.
-      break;
     }
   }
 
@@ -425,17 +433,21 @@ async function fetchCoinbasePriceHistory(startSec, nowSec) {
       deduped.push(pt);
     }
   }
+  if (deduped.length > 0) {
+    cachedPriceHistory = deduped;
+    cachedPriceHistoryEarliest = Math.min(cachedPriceHistoryEarliest, startSec);
+  }
   return deduped;
 }
 
-export async function fetchWalletSnapshot(address) {
+export async function fetchWalletSnapshot(address, { onFastSnapshot } = {}) {
   const warnings = [];
   const encodedAddr = encodeURIComponent(address);
 
   const [priceRes, summaryRes, txsRes] = await Promise.allSettled([
-    fetchJson('https://mempool.space/api/v1/prices'),
-    fetchJson(`https://mempool.space/api/address/${encodedAddr}`),
-    fetchJson(`https://mempool.space/api/address/${encodedAddr}/txs`),
+    fetchJson('https://mempool.space/api/v1/prices', 6_000),
+    fetchJson(`https://mempool.space/api/address/${encodedAddr}`, 8_000),
+    fetchJson(`https://mempool.space/api/address/${encodedAddr}/txs`, 8_000),
   ]);
 
   let currentPrice = 0;
@@ -470,6 +482,19 @@ export async function fetchWalletSnapshot(address) {
   const nowSec = Math.floor(Date.now() / 1000);
   const history = computeAddressHistory(address, txs, exactBalanceSats, nowSec);
   const firstTxTs = history.length > 0 ? history[0].timestamp : nowSec - NINETY_DAYS_SEC;
+
+  // Deliver live balance & activity immediately before historical price candles finish.
+  if (typeof onFastSnapshot === 'function') {
+    onFastSnapshot({
+      currentPrice,
+      exactBalanceSats,
+      history,
+      priceHistory: cachedPriceHistory || [],
+      nowSec,
+      warnings: [...warnings],
+    });
+  }
+
   const priceHistory = await fetchCoinbasePriceHistory(firstTxTs - NINETY_DAYS_SEC, nowSec);
   if (priceHistory.length === 0) {
     warnings.push('ใช้ราคาปัจจุบันแทนกราฟราคาย้อนหลังชั่วคราว');

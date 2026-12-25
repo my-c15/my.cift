@@ -7,7 +7,7 @@ import {
   generateChartSvg,
   parseGiftParams,
   validateBitcoinAddress,
-} from './bitcoin.js';
+} from './bitcoin.js?v=20261225a';
 import { renderQrSvg } from './qr.js';
 import {
   formatShortAddress,
@@ -128,6 +128,7 @@ const state = {
   modalQrUrl: '',
   toastTimer: null,
   appearance: 'light',
+  loadSeq: 0,
 };
 
 function getSavedAppearance() {
@@ -521,11 +522,11 @@ async function triggerPrint() {
 /* =========================================================
    DATA LOADING WITH IN-MEMORY CACHE
    ========================================================= */
-async function loadSnapshot(address, { force = false } = {}) {
+async function loadSnapshot(address, { force = false, onFastSnapshot } = {}) {
   if (!force && state.fetchCache.has(address)) {
     return state.fetchCache.get(address);
   }
-  const promise = fetchWalletSnapshot(address).catch((err) => {
+  const promise = fetchWalletSnapshot(address, { onFastSnapshot }).catch((err) => {
     state.fetchCache.delete(address);
     throw err;
   });
@@ -604,8 +605,9 @@ async function fetchAndRenderCreator({ force = false } = {}) {
   els.btnCreatorPrint.disabled = true;
   setBanner(els.creatorStatus, 'กำลังดึงยอดคงเหลือและกราฟราคาจากบล็อกเชน...');
 
-  try {
-    const snap = await loadSnapshot(address, { force });
+  const seq = ++state.loadSeq;
+  const applyCreatorSnap = (snap, isFinal) => {
+    if (seq !== state.loadSeq || state.mode !== 'creator') return;
     const giftUrl = buildGiftUrl(getBaseUrl(), { address, name, year, theme: theme.id, message });
     const model = buildReceiptModel({
       address,
@@ -623,7 +625,12 @@ async function fetchAndRenderCreator({ force = false } = {}) {
     els.shareUrlOutput.value = giftUrl;
     els.creatorQrWrap.innerHTML = renderQrSvg(giftUrl, { margin: 2 });
 
-    if (snap.warnings.length > 0) {
+    if (!isFinal) {
+      setBanner(
+        els.creatorStatus,
+        `ยอดคงเหลือ ${model.totalBalanceBtcFormatted} BTC (${model.totalUsdFormatted}) · กำลังอัปเดตกราฟ…`,
+      );
+    } else if (snap.warnings.length > 0) {
       setBanner(els.creatorStatus, `โหลดสำเร็จ (${snap.warnings.join(' · ')})`, 'status-warn');
     } else {
       setBanner(
@@ -631,6 +638,14 @@ async function fetchAndRenderCreator({ force = false } = {}) {
         `พร้อมพิมพ์แล้ว · ยอดคงเหลือ ${model.totalBalanceBtcFormatted} BTC (${model.totalUsdFormatted})`,
       );
     }
+  };
+
+  try {
+    const snap = await loadSnapshot(address, {
+      force,
+      onFastSnapshot: (fastSnap) => applyCreatorSnap(fastSnap, false),
+    });
+    applyCreatorSnap(snap, true);
     return true;
   } catch (err) {
     setBanner(els.creatorStatus, err.message || 'ดึงข้อมูลไม่สำเร็จ', 'status-error');
@@ -829,8 +844,9 @@ async function openGiftMode(params) {
   setBanner(els.giftErrorBanner, '');
   setBanner(els.giftWarningBanner, '');
 
-  try {
-    const snap = await loadSnapshot(addrCheck.address);
+  const seq = ++state.loadSeq;
+  const applyGiftSnap = (snap, animateIfOpen) => {
+    if (seq !== state.loadSeq || state.mode !== 'gift') return;
     const model = buildReceiptModel({
       address: addrCheck.address,
       name: params.name,
@@ -842,13 +858,23 @@ async function openGiftMode(params) {
       priceHistory: snap.priceHistory,
       nowSec: snap.nowSec,
     });
+    const hadModel = Boolean(state.model);
     populateVault(model, theme, snap.warnings, giftUrl);
     updateReceiptSurfaces(model, theme, giftUrl);
     updateSaveButtonStates();
     els.sealSyncStatus.textContent = 'Ready';
-    if (state.unsealed) {
+    if (state.unsealed && animateIfOpen && !hadModel) {
       animateBtcCounter(model.totalBalanceSats, 900);
+    } else if (state.unsealed) {
+      els.vaultBtcAmount.textContent = model.totalBalanceBtcFormatted;
     }
+  };
+
+  try {
+    const snap = await loadSnapshot(addrCheck.address, {
+      onFastSnapshot: (fastSnap) => applyGiftSnap(fastSnap, true),
+    });
+    applyGiftSnap(snap, true);
   } catch (err) {
     const fallback = buildReceiptModel({
       address: addrCheck.address,
