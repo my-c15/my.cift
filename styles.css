@@ -299,12 +299,12 @@ body::before {
 }
 
 .cutscene-chrome[data-tier="5"] .tier-label {
-  background: linear-gradient(90deg, #7cf5ff, #ffe98a, #ff79eb, #7cf5ff);
+  background: linear-gradient(90deg, #b8f2ff, #fff4cc, #ffd970, #fff4cc);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   text-shadow: none;
-  filter: drop-shadow(0 0 14px rgba(255, 130, 235, 0.85));
+  filter: drop-shadow(0 0 14px rgba(255, 224, 130, 0.85));
 }
 
 #ambient-canvas {

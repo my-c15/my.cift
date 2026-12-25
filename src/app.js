@@ -7,10 +7,10 @@ import {
   generateChartSvg,
   parseGiftParams,
   validateBitcoinAddress,
-} from './bitcoin.js?v=20261225f';
-import { CinemaAudio } from './cinema/audio.js?v=20261225f';
-import { CinemaEngine } from './cinema/engine.js?v=20261225f';
-import { resolveGiftTier } from './cinema/tiers.js?v=20261225f';
+} from './bitcoin.js?v=20261225g';
+import { CinemaAudio } from './cinema/audio.js?v=20261225g';
+import { CinemaEngine } from './cinema/engine.js?v=20261225g';
+import { resolveGiftTier } from './cinema/tiers.js?v=20261225g';
 import { renderQrSvg } from './qr.js';
 import {
   formatShortAddress,
@@ -155,7 +155,7 @@ function ensureCinemaEngine() {
     return null;
   }
   const engine = new CinemaEngine(els.cinemaCanvas, {
-    modelUrl: './assets/models/vault_medallion.glb?v=20261225f',
+    modelUrl: './assets/models/vault_medallion.glb?v=20261225g',
   });
   if (!engine.supported) {
     document.documentElement.classList.add('no-webgl');
@@ -1026,6 +1026,7 @@ async function openGiftMode(params) {
     populateVault(model, theme, snap.warnings, giftUrl);
     updateReceiptSurfaces(model, theme, giftUrl);
     updateSaveButtonStates();
+    state.audio.preload(resolveGiftTier(model).level);
     armSeal('Verified · Tap to open');
     if (state.unsealed && animateIfOpen && !hadModel) {
       animateBtcCounter(model.totalBalanceSats, 1100);

@@ -12,16 +12,12 @@ import {
   parseGiftParams,
   validateBitcoinAddress,
 } from '../src/bitcoin.js';
-import { AUDIO_STEMS, CinemaAudio } from '../src/cinema/audio.js';
+import { AUDIO_TRACKS, CinemaAudio } from '../src/cinema/audio.js';
 import {
-  COMET_TAIL_FRAGMENT,
-  COMET_TAIL_VERTEX,
   PARTICLE_FRAGMENT,
   PARTICLE_VERTEX,
   VOLUMETRIC_FRAGMENT,
   VOLUMETRIC_VERTEX,
-  WARP_STREAK_FRAGMENT,
-  WARP_STREAK_VERTEX,
 } from '../src/cinema/shaders.js';
 import { resolveGiftTier, TIER_LEVELS } from '../src/cinema/tiers.js';
 import { renderQrSvg } from '../src/qr.js';
@@ -267,28 +263,20 @@ test('3D Blender medallion GLB, GLSL shaders, and Web Audio engine are intact an
   assert.ok(ascii.includes('VaultShard_7'));
 
   assert.match(VOLUMETRIC_VERTEX, /gl_Position/);
-  assert.match(VOLUMETRIC_FRAGMENT, /voronoiEdge/);
-  assert.match(VOLUMETRIC_FRAGMENT, /uArmWave/);
-  assert.match(VOLUMETRIC_FRAGMENT, /uStagePulse/);
-  assert.match(VOLUMETRIC_FRAGMENT, /astrolabePattern/);
-  assert.match(VOLUMETRIC_FRAGMENT, /uAnamorphic/);
-  assert.match(VOLUMETRIC_FRAGMENT, /uPillar/);
-  assert.match(VOLUMETRIC_FRAGMENT, /uImpactFrame/);
-  assert.match(VOLUMETRIC_FRAGMENT, /uShock3/);
-  assert.match(VOLUMETRIC_FRAGMENT, /uRupture/);
-  assert.match(COMET_TAIL_VERTEX, /aProgress/);
-  assert.match(COMET_TAIL_FRAGMENT, /uTailAlpha/);
-  assert.match(WARP_STREAK_VERTEX, /uWarpSpeed/);
-  assert.match(WARP_STREAK_FRAGMENT, /uPrismatic/);
+  assert.match(VOLUMETRIC_FRAGMENT, /meteorPath/);
+  assert.match(VOLUMETRIC_FRAGMENT, /starGlint/);
+  assert.match(VOLUMETRIC_FRAGMENT, /uSkyAlpha/);
+  assert.match(VOLUMETRIC_FRAGMENT, /uRelicAlpha/);
+  assert.match(VOLUMETRIC_FRAGMENT, /uSunbeams/);
   assert.match(PARTICLE_VERTEX, /aTierGate/);
   assert.match(PARTICLE_VERTEX, /uCenter3D/);
   assert.match(PARTICLE_FRAGMENT, /gl_FragColor/);
 
-  // Verify all 7 mastered CC0 orchestral audio stems exist on disk
-  for (const relUrl of Object.values(AUDIO_STEMS)) {
+  // Verify all key-locked E-Major symphonic tracks exist on disk
+  for (const relUrl of Object.values(AUDIO_TRACKS)) {
     const cleanRel = relUrl.split('?')[0].replace(/^\.\//, '../');
     const stat = fs.statSync(new URL(cleanRel, import.meta.url));
-    assert.ok(stat.size > 10_000, `Audio stem ${relUrl} should be >10KB`);
+    assert.ok(stat.size > 10_000, `Audio track ${relUrl} should be >10KB`);
   }
 
   const audio = new CinemaAudio();
@@ -324,18 +312,18 @@ test('resolveGiftTier scales cumulatively across all 5 tiers from the latest inc
 
   const t3 = resolveGiftTier({
     currentPrice: 100_000,
-    recentActivity: [{ amountBtc: 0.004, valueUsd: 350, isPositive: true }], // $400 -> Tier 3 Crown
+    recentActivity: [{ amountBtc: 0.004, valueUsd: 350, isPositive: true }], // $400 -> Tier 3 Solar Gold
   });
   assert.equal(t3.level, 3);
-  assert.equal(t3.shockwaves, 2);
+  assert.equal(t3.companions, 4);
   assert.equal(t3.stages.length, 3);
 
   const t4 = resolveGiftTier({
     currentPrice: 100_000,
-    recentActivity: [{ amountBtc: 0.02, valueUsd: 1800, isPositive: true }], // $2,000 -> Tier 4 Sovereign
+    recentActivity: [{ amountBtc: 0.02, valueUsd: 1800, isPositive: true }], // $2,000 -> Tier 4 Imperial
   });
   assert.equal(t4.level, 4);
-  assert.equal(t4.shockwaves, 3);
+  assert.equal(t4.companions, 5);
   assert.ok(t4.singularityBeat > 0);
 
   const t5 = resolveGiftTier({
@@ -348,7 +336,7 @@ test('resolveGiftTier scales cumulatively across all 5 tiers from the latest inc
   assert.equal(t5.particleRatio, 1.0);
   assert.ok(t5.singularityBeat > t4.singularityBeat);
 
-  // Strictly escalating slow Genshin-style buildup duration, power, warp speed, and distinct rarity colors
+  // Strictly escalating slow Genshin-style buildup duration, power, and distinct luxury colors
   const colors = new Set(TIER_LEVELS.map((t) => t.colorPrimary));
   assert.equal(colors.size, 5);
   assert.ok(TIER_LEVELS[0].buildDuration >= 3.0);
@@ -356,7 +344,6 @@ test('resolveGiftTier scales cumulatively across all 5 tiers from the latest inc
   for (let i = 1; i < TIER_LEVELS.length; i++) {
     assert.ok(TIER_LEVELS[i].buildDuration > TIER_LEVELS[i - 1].buildDuration);
     assert.ok(TIER_LEVELS[i].power > TIER_LEVELS[i - 1].power);
-    assert.ok(TIER_LEVELS[i].warpSpeed > TIER_LEVELS[i - 1].warpSpeed);
     assert.ok(TIER_LEVELS[i].particleRatio > TIER_LEVELS[i - 1].particleRatio);
   }
 });

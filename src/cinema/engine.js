@@ -2,16 +2,12 @@ import * as THREE from 'three';
 import { RoomEnvironment } from '../vendor/three/environments/RoomEnvironment.js';
 import { GLTFLoader } from '../vendor/three/loaders/GLTFLoader.js';
 import {
-  COMET_TAIL_FRAGMENT,
-  COMET_TAIL_VERTEX,
   PARTICLE_FRAGMENT,
   PARTICLE_VERTEX,
   VOLUMETRIC_FRAGMENT,
   VOLUMETRIC_VERTEX,
-  WARP_STREAK_FRAGMENT,
-  WARP_STREAK_VERTEX,
-} from './shaders.js?v=20261225f';
-import { resolveGiftTier } from './tiers.js?v=20261225f';
+} from './shaders.js?v=20261225g';
+import { resolveGiftTier } from './tiers.js?v=20261225g';
 
 const THEME_MODE_MAP = {
   newyear: 0,
@@ -72,8 +68,6 @@ function getCinemaPalette(themeId, year) {
   );
 }
 
-const TRAIL_SEGMENTS = 84;
-
 export class CinemaEngine {
   constructor(canvas, { modelUrl = './assets/models/vault_medallion.glb' } = {}) {
     this.canvas = canvas;
@@ -104,8 +98,6 @@ export class CinemaEngine {
     this._tmpColorAcc = new THREE.Color();
     this._tmpColorDeep = new THREE.Color();
     this._tmpColorMetal = new THREE.Color();
-    this._tmpProj = new THREE.Vector3();
-    this._trailHistory = Array.from({ length: TRAIL_SEGMENTS }, () => new THREE.Vector3());
 
     this.medallionRoot = null;
     this.parts = {
@@ -140,11 +132,11 @@ export class CinemaEngine {
       });
       this.renderer.setClearColor(0x000000, 0);
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.24;
+      this.renderer.toneMappingExposure = 1.22;
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
       this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
+      this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
       this.camera.position.set(0, 0, 5.6);
 
       const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -153,21 +145,20 @@ export class CinemaEngine {
       this.scene.environmentIntensity = 1.25;
       pmrem.dispose();
 
-      this.keyLight = new THREE.DirectionalLight(0xfff5e0, 2.8);
-      this.keyLight.position.set(3.2, 3.8, 5.2);
+      // 3-Point Museum Jewelry Lighting for the 3D Blender Medallion
+      this.keyLight = new THREE.DirectionalLight(0xfff5e0, 2.9);
+      this.keyLight.position.set(-2.8, 3.6, 5.2);
       this.scene.add(this.keyLight);
 
-      this.rimLight = new THREE.PointLight(0xbad6ff, 4.2, 24);
-      this.rimLight.position.set(-3.8, -1.6, 2.8);
+      this.rimLight = new THREE.PointLight(0xbad6ff, 4.0, 22);
+      this.rimLight.position.set(3.8, -1.6, 3.0);
       this.scene.add(this.rimLight);
 
-      this.orbitLight = new THREE.PointLight(0xffe1a0, 5.0, 24);
-      this.orbitLight.position.set(2.4, -2.0, 3.4);
+      this.orbitLight = new THREE.PointLight(0xffe4a8, 5.0, 22);
+      this.orbitLight.position.set(2.2, 2.0, 3.6);
       this.scene.add(this.orbitLight);
 
       this._buildVolumetricPlane();
-      this._buildCometTrail();
-      this._buildWarpStreaks();
       this._buildGpuParticles();
       this._loadBlenderMedallion();
 
@@ -195,24 +186,18 @@ export class CinemaEngine {
       uCenter: { value: new THREE.Vector2(0, 0) },
       uDark: { value: 0 },
       uMode: { value: 0 },
-      uCutscene: { value: 0 },
       uCharge: { value: 0 },
       uArmed: { value: 0 },
       uArmWave: { value: 0 },
-      uStagePulse: { value: 0 },
-      uEnergy: { value: 0 },
-      uAstrolabe: { value: 0 },
-      uTierLevel: { value: 1 },
-      uAnamorphic: { value: 0 },
-      uPillar: { value: 0 },
-      uPrismatic: { value: 0 },
-      uImpactFrame: { value: 0 },
-      uCrack: { value: 0 },
-      uRupture: { value: 0 },
-      uShock: { value: 0 },
-      uShock2: { value: 0 },
-      uShock3: { value: 0 },
-      uFlash: { value: 0 },
+      uSkyAlpha: { value: 0 },
+      uMeteorT: { value: 0 },
+      uFlare: { value: 0 },
+      uCompanions: { value: 2 },
+      uAurora: { value: 0 },
+      uPlunge: { value: 0 },
+      uRelicAlpha: { value: 0 },
+      uSunbeams: { value: 0 },
+      uSunriseFlash: { value: 0 },
       uVisibility: { value: 1 },
       uColPrimary: { value: new THREE.Color('#e0b85c') },
       uColAccent: { value: new THREE.Color('#fae4a4') },
@@ -234,163 +219,8 @@ export class CinemaEngine {
     this.scene.add(this.volMesh);
   }
 
-  _buildCometTrail() {
-    // 56-segment glowing 3D tapered comet ribbon trailing behind the Genshin shooting-star arc!
-    const vertCount = TRAIL_SEGMENTS * 2;
-    const positions = new Float32Array(vertCount * 3);
-    const progresses = new Float32Array(vertCount);
-    const sides = new Float32Array(vertCount);
-    const indices = [];
-
-    for (let i = 0; i < TRAIL_SEGMENTS; i++) {
-      const p = i / (TRAIL_SEGMENTS - 1);
-      progresses[i * 2] = p;
-      progresses[i * 2 + 1] = p;
-      sides[i * 2] = -1;
-      sides[i * 2 + 1] = 1;
-      if (i < TRAIL_SEGMENTS - 1) {
-        const a = i * 2;
-        const b = i * 2 + 1;
-        const c = (i + 1) * 2;
-        const d = (i + 1) * 2 + 1;
-        indices.push(a, b, c, b, d, c);
-      }
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('aProgress', new THREE.BufferAttribute(progresses, 1));
-    geo.setAttribute('aSide', new THREE.BufferAttribute(sides, 1));
-    geo.setIndex(indices);
-
-    this.trailUniforms = {
-      uColPrimary: { value: new THREE.Color('#52b4ff') },
-      uColAccent: { value: new THREE.Color('#d6f0ff') },
-      uPrismatic: { value: 0 },
-      uTailAlpha: { value: 0 },
-      uTime: { value: 0 },
-    };
-
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: COMET_TAIL_VERTEX,
-      fragmentShader: COMET_TAIL_FRAGMENT,
-      uniforms: this.trailUniforms,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-    });
-
-    this.cometTrail = new THREE.Mesh(geo, mat);
-    this.cometTrail.frustumCulled = false;
-    this.cometTrail.renderOrder = 3;
-    this.scene.add(this.cometTrail);
-  }
-
-  _resetTrailHistory(pos) {
-    for (let i = 0; i < TRAIL_SEGMENTS; i++) {
-      this._trailHistory[i].copy(pos);
-    }
-    this._updateCometTrailGeometry(0.18);
-  }
-
-  _pushTrailPosition(pos, halfWidth) {
-    for (let i = TRAIL_SEGMENTS - 1; i > 0; i--) {
-      this._trailHistory[i].copy(this._trailHistory[i - 1]);
-    }
-    this._trailHistory[0].copy(pos);
-    this._updateCometTrailGeometry(halfWidth);
-  }
-
-  _updateCometTrailGeometry(baseHalfWidth) {
-    const posAttr = this.cometTrail.geometry.attributes.position;
-    const arr = posAttr.array;
-    const tangent = new THREE.Vector3();
-    const viewDir = new THREE.Vector3();
-    const perp = new THREE.Vector3();
-
-    for (let i = 0; i < TRAIL_SEGMENTS; i++) {
-      const curr = this._trailHistory[i];
-      const next = this._trailHistory[Math.min(TRAIL_SEGMENTS - 1, i + 1)];
-      const prev = this._trailHistory[Math.max(0, i - 1)];
-      tangent.subVectors(prev, next);
-      if (tangent.lengthSq() < 1e-6) tangent.set(1, 0.35, 0);
-      tangent.normalize();
-
-      viewDir.subVectors(this.camera.position, curr).normalize();
-      perp.crossVectors(tangent, viewDir);
-      if (perp.lengthSq() < 1e-6) perp.set(0, 1, 0);
-      perp.normalize();
-
-      const frac = i / (TRAIL_SEGMENTS - 1);
-      const w = baseHalfWidth * Math.pow(1 - frac, 0.72);
-      const idx = i * 6;
-      arr[idx] = curr.x - perp.x * w;
-      arr[idx + 1] = curr.y - perp.y * w;
-      arr[idx + 2] = curr.z - perp.z * w;
-      arr[idx + 3] = curr.x + perp.x * w;
-      arr[idx + 4] = curr.y + perp.y * w;
-      arr[idx + 5] = curr.z + perp.z * w;
-    }
-    posAttr.needsUpdate = true;
-  }
-
-  _buildWarpStreaks() {
-    const streakCount = 900;
-    const vertCount = streakCount * 2;
-    const positions = new Float32Array(vertCount * 3);
-    const seeds = new Float32Array(vertCount);
-    const angles = new Float32Array(vertCount);
-    const radii = new Float32Array(vertCount);
-    const ends = new Float32Array(vertCount);
-
-    for (let i = 0; i < streakCount; i++) {
-      const seed = Math.random();
-      const ang = Math.random() * Math.PI * 2;
-      const rad = 1.55 + Math.pow(Math.random(), 0.65) * 6.5;
-      for (let k = 0; k < 2; k++) {
-        const vi = i * 2 + k;
-        seeds[vi] = seed;
-        angles[vi] = ang;
-        radii[vi] = rad;
-        ends[vi] = k;
-      }
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
-    geo.setAttribute('aAngle', new THREE.BufferAttribute(angles, 1));
-    geo.setAttribute('aRadius', new THREE.BufferAttribute(radii, 1));
-    geo.setAttribute('aEnd', new THREE.BufferAttribute(ends, 1));
-
-    this.warpUniforms = {
-      uTime: { value: 0 },
-      uWarpSpeed: { value: 0.7 },
-      uWarpAlpha: { value: 0 },
-      uImpactFrame: { value: 0 },
-      uPrismatic: { value: 0 },
-      uColPrimary: { value: new THREE.Color('#52b4ff') },
-      uColAccent: { value: new THREE.Color('#d6f0ff') },
-    };
-
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: WARP_STREAK_VERTEX,
-      fragmentShader: WARP_STREAK_FRAGMENT,
-      uniforms: this.warpUniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-
-    this.warpLines = new THREE.LineSegments(geo, mat);
-    this.warpLines.frustumCulled = false;
-    this.warpLines.renderOrder = 2;
-    this.scene.add(this.warpLines);
-  }
-
   _buildGpuParticles() {
-    const count = 6000;
+    const count = 4200;
     const positions = new Float32Array(count * 3);
     const seeds = new Float32Array(count);
     const tierGates = new Float32Array(count);
@@ -402,13 +232,13 @@ export class CinemaEngine {
       seeds[i] = Math.random();
       tierGates[i] = i / count;
       radii[i] = 1.2 + Math.pow(Math.random(), 0.72) * 3.1;
-      sizes[i] = 0.65 + Math.pow(Math.random(), 2.15) * 2.9;
+      sizes[i] = 0.60 + Math.pow(Math.random(), 2.2) * 2.6;
 
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       const bx = Math.sin(phi) * Math.cos(theta);
       const by = Math.sin(phi) * Math.sin(theta);
-      const bz = Math.cos(phi) * 0.75 + 0.44;
+      const bz = Math.cos(phi) * 0.75 + 0.35;
       const len = Math.hypot(bx, by, bz) || 1;
       burstDirs[i * 3] = bx / len;
       burstDirs[i * 3 + 1] = by / len;
@@ -427,16 +257,13 @@ export class CinemaEngine {
       uTime: { value: 0 },
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
       uCenter3D: { value: new THREE.Vector3(0, 0, 0) },
-      uActiveRatio: { value: 0.34 },
+      uActiveRatio: { value: 0.36 },
       uSyncPull: { value: 0 },
-      uImplode: { value: 0 },
-      uSingularity: { value: 0 },
-      uExplode: { value: 0 },
-      uBurstPower: { value: 1.0 },
+      uSkyMode: { value: 0 },
+      uRelicMode: { value: 0 },
       uSettle: { value: 0 },
       uMode: { value: 0 },
       uDark: { value: 0 },
-      uPrismatic: { value: 0 },
       uColPrimary: { value: new THREE.Color('#e0b85c') },
       uColAccent: { value: new THREE.Color('#fae4a4') },
     };
@@ -489,12 +316,7 @@ export class CinemaEngine {
             const idx = Number(obj.name.split('_')[1]) || 0;
             const ang = (idx / 8) * Math.PI * 2;
             obj.userData.baseAngle = ang;
-            obj.userData.dir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0.35 + (idx % 2) * 0.22).normalize();
-            obj.userData.spin = new THREE.Vector3(
-              (idx % 2 ? 1 : -1) * 3.2,
-              (idx % 3 ? -1 : 1) * 3.6,
-              (idx % 2 ? -1.8 : 2.1),
-            );
+            obj.userData.dir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0.12).normalize();
             this.parts.shards.push(obj);
           }
         });
@@ -504,7 +326,7 @@ export class CinemaEngine {
         this._updateSlotProjection();
         if (this.state === 'syncing' || this.state === 'armed') {
           this._resetMedallionTransforms();
-        } else if (this.state === 'settled' || this.state === 'hidden') {
+        } else {
           this.medallionRoot.visible = false;
         }
       },
@@ -525,15 +347,6 @@ export class CinemaEngine {
     this.particleUniforms.uMode.value = mode;
     this.particleUniforms.uColPrimary.value.set(pal.primary);
     this.particleUniforms.uColAccent.value.set(pal.accent);
-    this.particleUniforms.uPrismatic.value = 0;
-
-    this.warpUniforms.uColPrimary.value.set(pal.primary);
-    this.warpUniforms.uColAccent.value.set(pal.accent);
-    this.warpUniforms.uPrismatic.value = 0;
-
-    this.trailUniforms.uColPrimary.value.set(pal.primary);
-    this.trailUniforms.uColAccent.value.set(pal.accent);
-    this.trailUniforms.uPrismatic.value = 0;
 
     this.orbitLight.color.set(pal.accent);
     this.rimLight.color.set(pal.primary);
@@ -541,24 +354,27 @@ export class CinemaEngine {
     for (const m of this.materials.primary) {
       m.color.set(pal.metal);
       m.metalness = 0.96;
+      m.roughness = 0.18;
       m.emissive.set(pal.primary);
       m.emissiveIntensity = 0;
     }
     for (const m of this.materials.core) {
       m.color.set(pal.core);
       m.metalness = 0.88;
+      m.roughness = 0.30;
       m.emissive.set(pal.primary);
       m.emissiveIntensity = 0;
     }
     for (const m of this.materials.rim) {
       m.color.set(pal.rim);
       m.metalness = 1.0;
+      m.roughness = 0.12;
       m.emissive.set(pal.accent);
       m.emissiveIntensity = 0;
     }
   }
 
-  _blendGachaRarityColors(stage, lerpAlpha) {
+  _blendRarityColors(stage, lerpAlpha) {
     this._tmpColorPrim.set(stage.colorPrimary);
     this._tmpColorAcc.set(stage.colorAccent);
     this._tmpColorDeep.set(stage.colorDeep);
@@ -570,21 +386,9 @@ export class CinemaEngine {
 
     this.particleUniforms.uColPrimary.value.lerp(this._tmpColorPrim, lerpAlpha);
     this.particleUniforms.uColAccent.value.lerp(this._tmpColorAcc, lerpAlpha);
-    this.warpUniforms.uColPrimary.value.lerp(this._tmpColorPrim, lerpAlpha);
-    this.warpUniforms.uColAccent.value.lerp(this._tmpColorAcc, lerpAlpha);
-    this.trailUniforms.uColPrimary.value.lerp(this._tmpColorPrim, lerpAlpha);
-    this.trailUniforms.uColAccent.value.lerp(this._tmpColorAcc, lerpAlpha);
 
     this.orbitLight.color.lerp(this._tmpColorAcc, lerpAlpha);
     this.rimLight.color.lerp(this._tmpColorPrim, lerpAlpha);
-
-    for (const m of this.materials.primary) {
-      m.color.lerp(this._tmpColorMetal, lerpAlpha);
-      m.emissive.lerp(this._tmpColorPrim, lerpAlpha);
-    }
-    for (const m of this.materials.rim) {
-      m.emissive.lerp(this._tmpColorAcc, lerpAlpha);
-    }
   }
 
   setTheme(themeId, year) {
@@ -600,7 +404,7 @@ export class CinemaEngine {
     this.volUniforms.uDark.value = this.isDark ? 1.0 : 0.0;
     this.particleUniforms.uDark.value = this.isDark ? 1.0 : 0.0;
     this._syncParticleBlending();
-    this.renderer.toneMappingExposure = this.isDark ? 1.32 : 1.18;
+    this.renderer.toneMappingExposure = this.isDark ? 1.30 : 1.18;
   }
 
   _syncParticleBlending() {
@@ -677,38 +481,21 @@ export class CinemaEngine {
   }
 
   _resetClimaxUniforms() {
-    this.volUniforms.uCutscene.value = 0;
     this.volUniforms.uCenter.value.set(0, 0);
     this.volUniforms.uArmWave.value = 0;
-    this.volUniforms.uStagePulse.value = 0;
-    this.volUniforms.uEnergy.value = 0;
-    this.volUniforms.uAstrolabe.value = 0;
-    this.volUniforms.uTierLevel.value = 1;
-    this.volUniforms.uAnamorphic.value = 0;
-    this.volUniforms.uPillar.value = 0;
-    this.volUniforms.uPrismatic.value = 0;
-    this.volUniforms.uImpactFrame.value = 0;
-    this.volUniforms.uCrack.value = 0;
-    this.volUniforms.uRupture.value = 0;
-    this.volUniforms.uShock.value = 0;
-    this.volUniforms.uShock2.value = 0;
-    this.volUniforms.uShock3.value = 0;
-    this.volUniforms.uFlash.value = 0;
-
-    this.trailUniforms.uTailAlpha.value = 0;
-    this.trailUniforms.uPrismatic.value = 0;
-
-    this.warpUniforms.uWarpAlpha.value = 0;
-    this.warpUniforms.uWarpSpeed.value = 0.7;
-    this.warpUniforms.uImpactFrame.value = 0;
-    this.warpUniforms.uPrismatic.value = 0;
+    this.volUniforms.uSkyAlpha.value = 0;
+    this.volUniforms.uMeteorT.value = 0;
+    this.volUniforms.uFlare.value = 0;
+    this.volUniforms.uAurora.value = 0;
+    this.volUniforms.uPlunge.value = 0;
+    this.volUniforms.uRelicAlpha.value = 0;
+    this.volUniforms.uSunbeams.value = 0;
+    this.volUniforms.uSunriseFlash.value = 0;
 
     this.particleUniforms.uCenter3D.value.set(0, 0, 0);
-    this.particleUniforms.uImplode.value = 0;
-    this.particleUniforms.uSingularity.value = 0;
-    this.particleUniforms.uExplode.value = 0;
+    this.particleUniforms.uSkyMode.value = 0;
+    this.particleUniforms.uRelicMode.value = 0;
     this.particleUniforms.uSettle.value = 0;
-    this.particleUniforms.uPrismatic.value = 0;
 
     this.camera.position.set(0, 0, 5.6);
     this.camera.rotation.set(0, 0, 0);
@@ -739,11 +526,11 @@ export class CinemaEngine {
       this._resetMedallionTransforms();
       this._resetClimaxUniforms();
       this.volUniforms.uVisibility.value = 1;
-      this.particleUniforms.uActiveRatio.value = 0.34;
+      this.particleUniforms.uActiveRatio.value = 0.36;
       this._startLoop();
     } else if (nextState === 'armed') {
       this.armShockTime = 0;
-      this.particleUniforms.uActiveRatio.value = 0.38;
+      this.particleUniforms.uActiveRatio.value = 0.40;
       this._startLoop();
     } else if (nextState === 'settled') {
       this.openTimeline = null;
@@ -752,20 +539,21 @@ export class CinemaEngine {
       this._resetClimaxUniforms();
       this.volUniforms.uCharge.value = 0;
       this.volUniforms.uArmed.value = 0.25;
-      this.volUniforms.uVisibility.value = 0.28;
+      this.volUniforms.uVisibility.value = 0.26;
       this.particleUniforms.uSyncPull.value = 0;
       this.particleUniforms.uSettle.value = 1;
-      this.particleUniforms.uActiveRatio.value = 0.42;
+      this.particleUniforms.uActiveRatio.value = 0.38;
       this._startLoop();
     }
   }
 
   /**
-   * Directs an unhurried, suspenseful Genshin-style Gacha Cutscene:
-   *  - Act I  : Slow shooting-star meteor glides gracefully across the starry twilight sky with a 3D comet tail.
-   *  - Act II : Heart-stopping slow rarity color mutations (Sapphire -> Amethyst -> 5★ Gold -> Solar -> 6★ Prismatic)
-   *             as the comet curves downward toward center and blooms into the sculpted 3D medallion + Astrolabe.
-   *  - Act III: Breathless Anime Impact Frame silence (Tier 3/4/5) -> slow-mo symphonic detonation & Vault reveal.
+   * Directs the 3-Shot Genshin Painterly Sky-to-Relic Cutscene:
+   *  - Shot 1: Painterly twilight sky + backlit sea of clouds + sweeping curved diagonal star-meteor
+   *            mutating cleanly across luxury rarity colors (Sapphire -> Twilight -> 5★ Amber-Gold -> Celestial Aurora).
+   *  - Shot 2: Meteor dives into the sunlit clouds -> silky warm golden-white sunrise bloom.
+   *  - Shot 3: Huge, razor-sharp 3D Blender Gold Medallion unfolds heroically through diagonal
+   *            cathedral sunbeams -> glides cleanly back into the minimal my.cora Spatial Vault.
    */
   playOpenSequence({ tier, onStageChange, onRupture, onRevealStart, onComplete } = {}) {
     const resolvedTier = tier || resolveGiftTier(null);
@@ -782,22 +570,23 @@ export class CinemaEngine {
     this.armShockTime = -1;
     this._resetClimaxUniforms();
 
-    this.particleUniforms.uBurstPower.value = resolvedTier.power;
+    // Seed colors immediately to Stage 1 Starlight Sapphire so there's zero stale tint!
+    const s0 = resolvedTier.stages[0];
+    this._blendRarityColors(s0, 1.0);
+    this.volUniforms.uCompanions.value = resolvedTier.companions || 2;
     this.particleUniforms.uDark.value = 1.0;
 
-    // Seed the shooting star high in the upper-right cosmic sky for the slow Genshin meteor arc!
-    const arcStart = new THREE.Vector3(3.1, 1.85, -11.5);
-    this._resetTrailHistory(arcStart);
+    // Hide the 3D coin cleanly during Shot 1 (pure painterly Genshin sky!)
+    if (this.medallionRoot) this.medallionRoot.visible = false;
 
     this.openTimeline = {
       tier: resolvedTier,
       elapsed: 0,
       currentStage: -1,
-      stagePulse: 0,
-      anamorphicFlash: 0,
-      camRollTarget: 0,
+      flareEnergy: 0,
       ruptured: false,
       revealed: false,
+      relicInitialized: false,
       onStageChange,
       onRupture,
       onRevealStart,
@@ -834,15 +623,13 @@ export class CinemaEngine {
   _step(dt, elapsedTotal) {
     this.phaseTime += dt;
     this.volUniforms.uTime.value = elapsedTotal;
-    this.warpUniforms.uTime.value = elapsedTotal;
-    this.trailUniforms.uTime.value = elapsedTotal;
     this.particleUniforms.uTime.value = elapsedTotal;
 
     this.pointer.smoothX += (this.pointer.x - this.pointer.smoothX) * Math.min(1, dt * 6);
     this.pointer.smoothY += (this.pointer.y - this.pointer.smoothY) * Math.min(1, dt * 6);
 
-    this.orbitLight.position.x = Math.cos(elapsedTotal * 0.65) * 3.0;
-    this.orbitLight.position.y = Math.sin(elapsedTotal * 0.5) * 2.2;
+    this.orbitLight.position.x = Math.cos(elapsedTotal * 0.55) * 3.0;
+    this.orbitLight.position.y = Math.sin(elapsedTotal * 0.45) * 2.2;
 
     const root = this.medallionRoot;
     const scaleTarget = this.slotScale;
@@ -870,8 +657,8 @@ export class CinemaEngine {
           s.position.lerp(new THREE.Vector3(0, 0, 0), Math.min(1, dt * 8));
         }
       }
-      for (const m of this.materials.primary) m.roughness = 0.44;
-      for (const m of this.materials.core) m.roughness = 0.52;
+      for (const m of this.materials.primary) m.roughness = 0.42;
+      for (const m of this.materials.core) m.roughness = 0.50;
     } else if (this.state === 'armed') {
       this._updateSlotProjection();
       this.volUniforms.uCenter.value.set(0, this.slotUvYOffset);
@@ -911,56 +698,31 @@ export class CinemaEngine {
       for (const m of this.materials.primary) m.roughness = 0.18;
       for (const m of this.materials.core) m.roughness = 0.30;
     } else if (this.state === 'opening' && this.openTimeline) {
-      this._stepOpening(dt, elapsedTotal, root, scaleTarget);
+      this._stepOpening(dt, elapsedTotal, root);
     } else if (this.state === 'settled') {
       this.volUniforms.uCenter.value.set(0, 0);
       this.particleUniforms.uCenter3D.value.set(0, 0, 0);
-      this.volUniforms.uVisibility.value = 0.24;
-      this.volUniforms.uArmed.value = 0.22;
+      this.volUniforms.uVisibility.value = 0.22;
+      this.volUniforms.uArmed.value = 0.20;
       this.particleUniforms.uSettle.value = 1.0;
     }
   }
 
-  _evalMeteorArc(u) {
-    // Graceful Genshin-style shooting star trajectory:
-    // High upper-right distant night sky -> sweeping left-high arc -> heroic plunge dead-center!
-    const p0 = new THREE.Vector3(3.1, 1.85, -11.5);
-    const p1 = new THREE.Vector3(0.45, 1.45, -7.2);
-    const p2 = new THREE.Vector3(-1.05, 0.42, -2.4);
-    const p3 = new THREE.Vector3(0.0, 0.0, 0.0);
-
-    // Smooth ease-in-out so the meteor glides slowly in the sky before arriving gracefully at center
-    const s = u < 0.72 ? (u / 0.72) : 1.0;
-    const e = s * s * (3 - 2 * s);
-    const inv = 1 - e;
-
-    const out = new THREE.Vector3()
-      .addScaledVector(p0, inv * inv * inv)
-      .addScaledVector(p1, 3 * inv * inv * e)
-      .addScaledVector(p2, 3 * inv * e * e)
-      .addScaledVector(p3, e * e * e);
-    return out;
-  }
-
-  _stepOpening(dt, elapsedTotal, root, scaleTarget) {
+  _stepOpening(dt, elapsedTotal, root) {
     const tl = this.openTimeline;
     const tier = tl.tier;
     tl.elapsed += dt;
     const t = tl.elapsed;
 
-    // Gentle, unhurried stage-up ripple and flare decay
-    if (tl.stagePulse > 0) {
-      tl.stagePulse += dt * 1.35;
-      if (tl.stagePulse > 1.38) tl.stagePulse = 0;
-      this.volUniforms.uStagePulse.value = tl.stagePulse;
-    }
-    tl.anamorphicFlash = Math.max(0, tl.anamorphicFlash - dt * 1.45);
+    tl.flareEnergy = Math.max(0, tl.flareEnergy - dt * 1.45);
 
-    if (t < tier.buildDuration) {
-      // -------------------------------------------------------------
-      // ACT I & II: SLOW GENSHIN SHOOTING-STAR ARC + COLOR MUTATIONS
-      // -------------------------------------------------------------
-      const u = t / tier.buildDuration;
+    if (t < tier.ruptureAt) {
+      // =======================================================================
+      // SHOT 1 & 2: GENSHIN PAINTERLY NIGHT SKY + CLOUDS + SWEEPING METEOR
+      // =======================================================================
+      if (root) root.visible = false;
+
+      const uBuild = Math.min(1, t / tier.buildDuration);
       let stageIdx = 0;
       for (let i = 0; i < tier.stages.length; i++) {
         if (t >= tier.stages[i].startAt) stageIdx = i;
@@ -969,263 +731,123 @@ export class CinemaEngine {
 
       if (stageIdx > tl.currentStage) {
         tl.currentStage = stageIdx;
-        tl.stagePulse = 0.01;
-        // Majestic anamorphic flash on every rarity color-shift!
-        tl.anamorphicFlash = stageIdx === 0 ? 0.65 : (0.95 + stageIdx * 0.22);
-        tl.camRollTarget = stageIdx === 0 ? 0 : (stageIdx % 2 ? 0.055 : -0.055) * (0.65 + stageIdx * 0.12);
-        this.volUniforms.uStagePulse.value = 0.01;
+        tl.flareEnergy = stageIdx === 0 ? 0.45 : (0.85 + stageIdx * 0.12);
         if (tl.onStageChange) tl.onStageChange(activeStage, tier);
       }
 
-      // Smooth velvety color mutation across sky, comet tail, medallion, and particles
-      const colorLerp = Math.min(1, dt * 4.5);
-      this._blendGachaRarityColors(activeStage, colorLerp);
+      // Smooth painterly color blend across meteor, sky halo, and sunlit clouds!
+      this._blendRarityColors(activeStage, Math.min(1, dt * 3.8));
 
-      const currentLevelFloat = 1 + u * (tier.level - 1);
-      const arrival = THREE.MathUtils.smoothstep(u, 0.35, 0.85); // 0 in distant sky -> 1 centered close-up
-      const energy = (0.20 + u * 0.80) * tier.power;
-      const prismTarget = activeStage.prismatic || 0;
+      const skyIn = Math.min(1, t / 0.35);
+      const plunge = THREE.MathUtils.smoothstep(uBuild, 0.74, 1.0);
+      const inPause = t >= tier.buildDuration && tier.impactDuration > 0;
+      const pauseU = inPause ? (t - tier.buildDuration) / tier.impactDuration : 0;
 
-      // Compute 3D meteor position along the slow Genshin sky curve
-      const meteorPos = this._evalMeteorArc(u);
-      const tailAlpha = Math.min(1, t / 0.45) * (1 - THREE.MathUtils.smoothstep(u, 0.72, 0.96));
-      this.trailUniforms.uTailAlpha.value = tailAlpha * (0.72 + Math.min(u, 0.7) * 0.45);
-      this.trailUniforms.uPrismatic.value = this.volUniforms.uPrismatic.value;
-      this._pushTrailPosition(meteorPos, 0.26 + currentLevelFloat * 0.065);
-
-      // Project meteorPos into UV offset so halo/flare/Astrolabe track the comet across the sky!
-      this.camera.updateMatrixWorld();
-      this._tmpProj.copy(meteorPos).project(this.camera);
-      const uvOffsetX = this._tmpProj.x * 0.5;
-      const uvOffsetY = this._tmpProj.y * 0.5;
-
-      const skyIn = Math.min(1, t / 0.26);
-      this.volUniforms.uCutscene.value = skyIn;
-      this.volUniforms.uCenter.value.set(uvOffsetX, uvOffsetY);
-      this.particleUniforms.uCenter3D.value.copy(meteorPos);
-      this.volUniforms.uArmWave.value = 0;
-      this.volUniforms.uCharge.value = 0;
-      this.volUniforms.uEnergy.value = energy * (0.45 + 0.55 * arrival);
-      // Sacred Astrolabe emerges majestically once the meteor approaches center
-      this.volUniforms.uAstrolabe.value = arrival * (0.55 + currentLevelFloat * 0.14);
-      this.volUniforms.uTierLevel.value = currentLevelFloat;
-      this.volUniforms.uAnamorphic.value = tl.anamorphicFlash + Math.pow(u, 2.2) * (0.32 + tier.level * 0.10);
-      this.volUniforms.uPillar.value = currentLevelFloat >= 2.2
-        ? Math.min(1.4, ((currentLevelFloat - 2.2) / 2.8) * arrival * 1.15 + tl.anamorphicFlash * 0.28)
-        : 0;
-      this.volUniforms.uPrismatic.value += (prismTarget - this.volUniforms.uPrismatic.value) * Math.min(1, dt * 4.5);
-      this.volUniforms.uImpactFrame.value = 0;
-      this.volUniforms.uRupture.value = 0;
-      this.volUniforms.uShock.value = 0;
-      this.volUniforms.uShock2.value = 0;
-      this.volUniforms.uShock3.value = 0;
+      this.volUniforms.uSkyAlpha.value = skyIn;
+      this.volUniforms.uMeteorT.value = uBuild;
+      this.volUniforms.uFlare.value = tl.flareEnergy + (inPause ? 0.9 : 0);
+      this.volUniforms.uAurora.value += ((activeStage.aurora || 0) - this.volUniforms.uAurora.value) * Math.min(1, dt * 2.5);
+      this.volUniforms.uPlunge.value = plunge + pauseU * 0.75;
+      this.volUniforms.uRelicAlpha.value = 0;
+      this.volUniforms.uSunbeams.value = 0;
+      // Silky golden-white sunrise bloom rises cleanly right at the end of the cloud plunge!
+      this.volUniforms.uSunriseFlash.value = inPause
+        ? Math.pow(pauseU, 1.8) * 0.96
+        : Math.pow(THREE.MathUtils.smoothstep(uBuild, 0.88, 1.0), 2.2) * (tier.impactDuration > 0 ? 0.35 : 0.95);
       this.volUniforms.uVisibility.value = 1.0;
 
-      // Voronoi cracks only build gently during the final descent phase
-      const crackCurve = Math.pow(THREE.MathUtils.smoothstep(u, 0.35, 1.0), 1.5);
-      this.volUniforms.uCrack.value = crackCurve * tier.crackStrength;
-      this.volUniforms.uFlash.value = Math.max(tl.anamorphicFlash * 0.16, Math.pow(u, 5.0) * (0.14 + tier.power * 0.12));
-
-      // Gentle drifting star-streaks accelerating smoothly only as meteor plunges closer
-      this.warpUniforms.uWarpAlpha.value = skyIn * (0.28 + arrival * 0.58);
-      this.warpUniforms.uWarpSpeed.value = THREE.MathUtils.lerp(0.45, tier.warpSpeed, u * u);
-      this.warpUniforms.uImpactFrame.value = 0;
-      this.warpUniforms.uPrismatic.value = this.volUniforms.uPrismatic.value;
-
+      this.particleUniforms.uSkyMode.value = skyIn;
+      this.particleUniforms.uRelicMode.value = 0;
       this.particleUniforms.uSyncPull.value = 0;
-      this.particleUniforms.uActiveRatio.value = THREE.MathUtils.lerp(0.28, tier.particleRatio, Math.pow(u, 0.85));
-      this.particleUniforms.uImplode.value = arrival * (0.55 + tier.level * 0.14);
-      this.particleUniforms.uSingularity.value = 0;
-      this.particleUniforms.uExplode.value = 0;
-      this.particleUniforms.uPrismatic.value = this.volUniforms.uPrismatic.value;
-
-      // Slow, sweeping cinema camera gently tracking the meteor arc before gliding in close!
-      const shake = Math.pow(THREE.MathUtils.smoothstep(u, 0.65, 1.0), 2.2) * (0.01 + tier.power * 0.025);
-      const camX = THREE.MathUtils.lerp(0.45, 0, arrival) + (Math.random() - 0.5) * shake;
-      const camY = THREE.MathUtils.lerp(-0.22, 0, arrival) + (Math.random() - 0.5) * shake;
-      const camZ = THREE.MathUtils.lerp(6.2, tier.cameraZoom, arrival * arrival);
-      this.camera.position.set(camX, camY, camZ);
-      this.camera.lookAt(meteorPos.x * 0.25, meteorPos.y * 0.25, meteorPos.z * 0.18);
-      this.camera.rotation.z += (tl.camRollTarget * arrival - this.camera.rotation.z) * Math.min(1, dt * 3.5);
-
-      this.orbitLight.intensity = 5.5 + Math.pow(u, 1.8) * (10.0 + tier.power * 12.0) + tl.anamorphicFlash * 6.0;
-      this.rimLight.intensity = 4.5 + u * 13.0;
-
-      if (root) {
-        root.visible = true;
-        root.position.copy(meteorPos);
-        // Starts small & glowing like a shooting star in the sky, swells majestically on arrival!
-        const cometScale = THREE.MathUtils.lerp(scaleTarget * 0.42, scaleTarget * (1.18 + tier.level * 0.09), arrival);
-        root.scale.setScalar(cometScale);
-        // Calm, majestic rotation accelerating gracefully near climax (never frantic!)
-        root.rotation.y += dt * (1.1 + Math.pow(u, 2.2) * (4.8 + tier.level * 1.8));
-        root.rotation.x = Math.sin(u * Math.PI * 1.1) * 0.22;
-
-        if (this.parts.innerRing) {
-          this.parts.innerRing.rotation.z += dt * (1.2 + u * (3.2 + tier.level * 1.2));
-          if (currentLevelFloat >= 2.0) {
-            this.parts.innerRing.rotation.x = Math.sin(elapsedTotal * 1.8) * (currentLevelFloat - 2.0) * 0.28 * arrival;
-          }
-        }
-        if (this.parts.outerRing) {
-          this.parts.outerRing.rotation.z -= dt * (0.9 + u * (2.4 + tier.level * 0.95));
-          if (currentLevelFloat >= 2.8) {
-            this.parts.outerRing.rotation.y = Math.cos(elapsedTotal * 1.5) * (currentLevelFloat - 2.8) * 0.24 * arrival;
-          }
-        }
-
-        const bloomStep = (0.06 + (tl.currentStage / 4) * 0.56) * arrival;
-        const preClamp = u > 0.91 ? THREE.MathUtils.smoothstep(u, 0.91, 1.0) : 0;
-        const shardDist = bloomStep * (1 - preClamp * 0.78);
-        for (let i = 0; i < this.parts.shards.length; i++) {
-          const s = this.parts.shards[i];
-          const target = s.userData.dir.clone().multiplyScalar(shardDist);
-          target.z = Math.sin(elapsedTotal * 2.4 + i) * 0.08 * arrival;
-          s.position.lerp(target, Math.min(1, dt * 6));
-          s.rotation.z = shardDist * 0.32 * (i % 2 ? 1 : -1);
-        }
-
-        const emissive = (0.28 + u * 0.58) * (0.5 + tl.currentStage * 0.2);
-        for (const m of this.materials.rim) m.emissiveIntensity = emissive * 1.4;
-        for (const m of this.materials.primary) m.emissiveIntensity = emissive * 0.65;
-      }
-    } else if (t < tier.ruptureAt && tier.impactDuration > 0) {
-      // -------------------------------------------------------------
-      // ACT III-A: BREATHLESS ANIME IMPACT FRAME SILENCE (Tier 3/4/5!)
-      // -------------------------------------------------------------
-      const iu = (t - tier.buildDuration) / tier.impactDuration;
-      this.volUniforms.uCutscene.value = 1.0;
-      this.volUniforms.uCenter.value.set(0, 0);
-      this.particleUniforms.uCenter3D.value.set(0, 0, 0);
-      this.trailUniforms.uTailAlpha.value = 0;
-      this.volUniforms.uImpactFrame.value = Math.sin(Math.min(1, iu) * Math.PI * 0.85 + 0.2);
-      this.volUniforms.uAstrolabe.value = 1.2;
-      this.volUniforms.uAnamorphic.value = 1.8;
-      this.volUniforms.uPillar.value = 1.6;
-      this.volUniforms.uCrack.value = tier.crackStrength * (1 - iu * 0.45);
-      this.volUniforms.uFlash.value = Math.pow(iu, 2.2) * 1.15;
-
-      this.warpUniforms.uWarpAlpha.value = 0.75;
-      this.warpUniforms.uImpactFrame.value = 1.0;
-      this.particleUniforms.uActiveRatio.value = tier.particleRatio;
-      this.particleUniforms.uSingularity.value = iu;
-
-      this.camera.position.set(0, 0, THREE.MathUtils.lerp(tier.cameraZoom, tier.cameraZoom - 0.35, iu));
-      this.camera.lookAt(0, 0, 0);
-      this.camera.rotation.z = 0;
-
-      if (root) {
-        root.visible = true;
-        root.position.set(0, 0, 0);
-        root.scale.setScalar(scaleTarget * THREE.MathUtils.lerp(1.55, 0.86, iu * iu));
-        root.rotation.y += dt * (1.8 * (1 - iu));
-        for (const s of this.parts.shards) {
-          s.position.multiplyScalar(0.76);
-        }
-        for (const m of this.materials.rim) m.emissiveIntensity = 2.2;
-      }
+      this.particleUniforms.uActiveRatio.value = THREE.MathUtils.lerp(0.28, tier.particleRatio * 0.75, uBuild);
     } else {
-      // -------------------------------------------------------------
-      // ACT III-B: SLOW-MOTION SYMPHONIC DETONATION -> SERENE VAULT
-      // -------------------------------------------------------------
+      // =======================================================================
+      // SHOT 3: HEROIC 3D BLENDER RELIC SPLASH SCREEN -> my.cora MINIMAL VAULT
+      // =======================================================================
       if (!tl.ruptured) {
         tl.ruptured = true;
         if (tl.onRupture) tl.onRupture(tier);
       }
       const rt = t - tier.ruptureAt;
       const p = Math.min(1, rt / tier.ruptureDuration);
-      const burstEase = 1 - Math.pow(1 - Math.min(1, rt / (1.45 + tier.level * 0.16)), 3);
-      const revealDelay = 1.15 + (tier.level - 1) * 0.10;
+      const revealDelay = 2.05 + (tier.level - 1) * 0.16;
 
-      const skyFade = rt < revealDelay * 0.55
-        ? 1.0
-        : Math.max(0, 1 - (rt - revealDelay * 0.55) / (revealDelay * 0.8));
-      this.volUniforms.uCutscene.value = skyFade;
+      // Initialize the huge gleaming 3D Blender Gold Medallion cleanly on the first frame of Shot 3!
+      if (!tl.relicInitialized && root) {
+        tl.relicInitialized = true;
+        this._applyThemeMaterials(); // Restore true luxury metallic Gold / Theme PBR material!
+        this._resetMedallionTransforms();
+        root.visible = true;
+        root.position.set(0, 0, 0);
+        // Heroic close-up size filling ~54% of the cinema viewport height!
+        const heroScale = THREE.MathUtils.clamp((window.innerWidth || 1200) / 1180, 0.62, 0.96);
+        tl.heroScale = heroScale;
+        root.scale.setScalar(heroScale * 0.82);
+        root.rotation.set(0.08, -0.52, 0);
+        // Apply subtle luxury rarity tint to the diagonal sunbeams behind the gold medallion
+        const lastStage = tier.stages[tier.stages.length - 1];
+        this._blendRarityColors(lastStage, 0.85);
+      }
 
-      this.volUniforms.uCenter.value.set(0, 0);
-      this.particleUniforms.uCenter3D.value.set(0, 0, 0);
-      this.trailUniforms.uTailAlpha.value = 0;
-      this.volUniforms.uImpactFrame.value = 0;
-      this.volUniforms.uAstrolabe.value = Math.max(0, 1.15 - rt * 1.45);
-      this.volUniforms.uAnamorphic.value = Math.exp(-rt * 2.4) * (1.3 + tier.power * 0.45);
-      this.volUniforms.uPillar.value = Math.exp(-rt * 1.8) * (0.85 + tier.power * 0.8);
-      this.volUniforms.uEnergy.value = Math.max(0, tier.power * (1 - rt * 1.5));
-      this.volUniforms.uCrack.value = Math.max(0, tier.crackStrength * (1 - rt * 2.6));
-      this.volUniforms.uRupture.value = Math.sin(Math.min(1, rt / (2.0 + tier.level * 0.25)) * Math.PI) * tier.rayStrength;
+      // Silky golden-white sunrise bloom parts smoothly over the first 0.55s!
+      this.volUniforms.uSkyAlpha.value = 0;
+      this.volUniforms.uSunriseFlash.value = Math.exp(-rt * 4.4) * 1.02;
 
-      this.volUniforms.uShock.value = rt * (1.05 + tier.power * 0.18);
-      this.volUniforms.uShock2.value = tier.shockwaves >= 2 && rt > 0.22 ? (rt - 0.22) * 1.15 : 0;
-      this.volUniforms.uShock3.value = tier.shockwaves >= 3 && rt > 0.44 ? (rt - 0.44) * 1.10 : 0;
+      // Sanctuary dark backdrop dissolves to 0 right as the my.cora Vault emerges cleanly!
+      const sanctFade = 1 - THREE.MathUtils.smoothstep(rt, revealDelay * 0.58, revealDelay);
+      this.volUniforms.uRelicAlpha.value = sanctFade;
+      this.volUniforms.uSunbeams.value = Math.sin(Math.min(1, rt / (tier.ruptureDuration * 0.95)) * Math.PI) * tier.rayStrength * (0.45 + 0.55 * sanctFade);
+      this.volUniforms.uVisibility.value = THREE.MathUtils.lerp(1.0, 0.24, Math.pow(p, 1.65));
 
-      this.volUniforms.uFlash.value = Math.exp(-rt * 3.0) * (0.72 + tier.power * 0.34);
-      this.volUniforms.uVisibility.value = THREE.MathUtils.lerp(1.0, 0.26, Math.pow(p, 1.45));
-
-      this.warpUniforms.uWarpAlpha.value = Math.max(0, 0.78 - rt * 1.3);
-      this.warpUniforms.uWarpSpeed.value = tier.warpSpeed * (1.15 - Math.min(1, rt) * 0.7);
-      this.warpUniforms.uImpactFrame.value = 0;
-
+      this.particleUniforms.uSkyMode.value = 0;
+      this.particleUniforms.uRelicMode.value = 1.0;
       this.particleUniforms.uActiveRatio.value = tier.particleRatio;
-      this.particleUniforms.uImplode.value = 0;
-      this.particleUniforms.uSingularity.value = 0;
-      this.particleUniforms.uExplode.value = Math.min(1, rt / (1.95 + tier.level * 0.18));
-      this.particleUniforms.uSettle.value = Math.max(0, (p - 0.58) / 0.42);
+      this.particleUniforms.uSettle.value = Math.max(0, (p - 0.55) / 0.45);
 
-      const settleShake = Math.exp(-rt * 5.2) * (0.04 + tier.power * 0.06);
+      // Smooth heroic slow-motion camera glide pulling gently back from the gleaming 3D relic
       this.camera.position.set(
-        (Math.random() - 0.5) * settleShake,
-        (Math.random() - 0.5) * settleShake,
-        THREE.MathUtils.lerp(tier.cameraZoom, 5.6, Math.min(1, rt / 1.7)),
+        Math.sin(rt * 0.5) * 0.14,
+        Math.cos(rt * 0.4) * 0.06,
+        THREE.MathUtils.lerp(4.45, 5.25, Math.min(1, rt / 2.2)),
       );
       this.camera.lookAt(0, 0, 0);
-      this.camera.rotation.z *= 0.90;
 
-      this.orbitLight.intensity = THREE.MathUtils.lerp(15 + tier.power * 13, 5.0, Math.min(1, rt / 1.6));
-      this.rimLight.intensity = THREE.MathUtils.lerp(13 + tier.power * 8, 4.2, Math.min(1, rt / 1.6));
+      this.orbitLight.intensity = THREE.MathUtils.lerp(9.5, 5.0, Math.min(1, rt / 2.0));
+      this.rimLight.intensity = THREE.MathUtils.lerp(7.5, 4.0, Math.min(1, rt / 2.0));
 
       if (root) {
-        const fadeStart = revealDelay * 0.48;
-        const fadeSpan = Math.max(0.32, revealDelay - fadeStart - 0.03);
+        const unfold = 1 - Math.pow(1 - Math.min(1, rt / 1.45), 3);
+        const fadeStart = revealDelay * 0.72;
+        const fadeSpan = Math.max(0.35, revealDelay - fadeStart);
         const pieceOpacity = Math.max(0, 1 - Math.max(0, rt - fadeStart) / fadeSpan);
         root.visible = pieceOpacity > 0.01;
-        root.position.set(0, 0, 0);
+        root.position.set(0, Math.sin(rt * 1.2) * 0.04, 0);
 
-        const shScale = tier.shatterScale;
-        if (this.parts.coinCore && this.parts.btcEmblem) {
-          const coinSpin = dt * ((7.5 + tier.level * 2.2) * Math.exp(-rt * 1.6));
-          this.parts.coinCore.rotation.y += coinSpin;
-          this.parts.btcEmblem.rotation.y += coinSpin;
-          const coinScale = 1 + burstEase * (0.35 * shScale);
-          this.parts.coinCore.scale.setScalar(coinScale);
-          this.parts.btcEmblem.scale.setScalar(coinScale);
-          this.parts.coinCore.position.z = burstEase * (0.82 * shScale);
-          this.parts.btcEmblem.position.z = burstEase * (0.82 * shScale);
-        }
+        const baseHero = tl.heroScale || 0.86;
+        root.scale.setScalar(baseHero * THREE.MathUtils.lerp(0.84, 1.02, unfold));
+        // Slow, regal watch-commercial rotation catching warm studio light across the beveled ₿!
+        root.rotation.y = THREE.MathUtils.lerp(-0.48, 0.22, Math.min(1, rt / 2.3)) + this.pointer.smoothX * 0.12;
+        root.rotation.x = THREE.MathUtils.lerp(0.10, -0.04, unfold) + this.pointer.smoothY * 0.08;
 
         if (this.parts.innerRing) {
-          this.parts.innerRing.scale.setScalar(1 + burstEase * (2.0 * shScale));
-          this.parts.innerRing.rotation.x = burstEase * (1.25 * shScale);
-          this.parts.innerRing.rotation.z += dt * (4.5 + tier.level * 1.1);
-          this.parts.innerRing.position.z = burstEase * (1.75 * shScale);
+          this.parts.innerRing.rotation.z += dt * (0.85 * (1 - unfold * 0.55));
         }
         if (this.parts.outerRing) {
-          this.parts.outerRing.scale.setScalar(1 + burstEase * (2.6 * shScale));
-          this.parts.outerRing.rotation.y = -burstEase * (1.1 * shScale);
-          this.parts.outerRing.rotation.z -= dt * (3.6 + tier.level * 0.9);
-          this.parts.outerRing.position.z = burstEase * (2.35 * shScale);
+          this.parts.outerRing.rotation.z -= dt * (0.55 * (1 - unfold * 0.55));
         }
 
-        for (const s of this.parts.shards) {
-          const dist = burstEase * (4.8 * shScale);
-          s.position.copy(s.userData.dir).multiplyScalar(dist);
-          s.rotation.x = s.userData.spin.x * burstEase * shScale;
-          s.rotation.y = s.userData.spin.y * burstEase * shScale;
-          s.rotation.z = s.userData.spin.z * burstEase * shScale;
+        // Haute-horlogerie mechanical bloom: 8 sculpted gold armor petals glide gracefully open!
+        const bloomDist = unfold * (0.24 + tier.level * 0.075);
+        for (let i = 0; i < this.parts.shards.length; i++) {
+          const s = this.parts.shards[i];
+          s.position.copy(s.userData.dir).multiplyScalar(bloomDist);
+          s.rotation.z = unfold * 0.18 * (i % 2 ? 1 : -1);
         }
 
         for (const grp of [this.materials.primary, this.materials.core, this.materials.rim]) {
           for (const m of grp) {
             m.opacity = pieceOpacity;
-            m.emissiveIntensity = Math.max(0, (1 - rt * 1.8) * tier.power * 0.85);
+            m.emissiveIntensity = Math.max(0, (1 - rt * 1.4) * 0.32);
           }
         }
       }
